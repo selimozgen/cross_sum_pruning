@@ -1,0 +1,32 @@
+# Compiled manuscript (avoid binary merge conflicts while co-authoring)
+/JAIR2.pdf
+
+# LaTeX auxiliary and build files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.idx
+*.ilg
+*.ind
+*.lof
+*.log
+*.lot
+*.nav
+*.out
+*.snm
+*.synctex.gz
+*.toc
+*.vrb
+texput.log
+*-eps-converted-to.pdf
+
+# OS & editor files
+desktop.ini
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*~

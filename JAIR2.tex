@@ -1,0 +1,1414 @@
+\documentclass[twoside,11pt]{article}
+\usepackage{jair, theapa, rawfonts}
+
+\jairheading{1}{2018}{1-15}{12/17}{X/18}
+\ShortHeadings{Pruning for Cross-Sum Addition in POMDPs}
+{Kurz, \"{O}zgen, \& Dem\.{i}rekler}
+\firstpageno{1}
+
+
+\usepackage[cmex10]{amsmath}
+\usepackage{algorithm}
+\usepackage{array}
+%\usepackage[lofdepth,lotdepth]{subfig}
+\usepackage{epsfig}
+\usepackage{epstopdf}
+\usepackage{subcaption}
+%\usepackage{subfig}
+%\usepackage{graphicx}
+\usepackage{enumerate}
+\usepackage{wrapfig}
+\usepackage{tabularx}
+
+\usepackage{amstext}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{sansmath}
+
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+
+\usepackage{bm}
+
+\usepackage{graphicx}
+\usepackage{sidecap}
+\usepackage{setspace}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{shadings,intersections}
+\usetikzlibrary{shapes,shadows,arrows}
+\usepackage{pgfplots}
+\pgfplotsset{compat=newest}
+\usepgfplotslibrary{ternary}
+
+\usepackage{csquotes}
+
+% Any personal Latex definition, decleration, etc.
+\renewcommand{\arraystretch}{1}
+\renewcommand\tabcolsep{2pt}
+
+\renewcommand\vec[1]{\mathbf{#1}}
+\newcommand\set[1]{\mathcal{#1}}
+\newcommand\R{\mathbb{R}}
+
+\renewcommand\qedsymbol{$\blacksquare$}
+
+%\newcommand{\bg}{\bm{\alpha}}
+\newcommand{\bg}{\alpha}
+%\newcommand{\btg}{\bm{\tilde{\alpha}}}
+%\newcommand{\hbg}{\hat{\bm{\alpha}}}
+%\newcommand{\bgi}{\bm{\alpha}_i}
+%\newcommand{\G}{\Alpha}
+%\newcommand{\bgj}{\bm{\alpha}_j}
+
+%\newcommand{\bg}{\bm{\gamma}}
+\newcommand{\btg}{\bm{\tilde{\gamma}}}
+\newcommand{\hbg}{\hat{\bm{\gamma}}}
+\newcommand{\bgi}{\bm{\gamma}_i}
+\newcommand{\G}{\Gamma}
+\newcommand{\bgj}{\bm{\gamma}_j}
+
+\newcommand{\sB}{\set{B}}
+\newcommand{\sA}{\set{A}}
+\newcommand{\sO}{\Theta}
+\newcommand\PR{\mathbb{PR}}
+\newcommand\I{\mathbb{I}}
+
+\newcommand{\vX}{\mathbf{X}}
+\newcommand{\vdX}{\mathbf{\Delta X}}
+\newcommand{\vH}{\mathbf{G}}
+\newcommand{\vP}{\mathbf{P}}
+
+%\newcommand{\isub}[1]{_{i_{#1}}}
+%\newcommand{\jsub}[1]{_{j_{#1}}}
+
+\newcommand{\isub}[1]{_{i,{#1}}}
+\newcommand{\jsub}[1]{_{j,{#1}}}
+\newcommand{\subi}[1]{_{{#1},i}}
+\newcommand{\subj}[1]{_{{#1},j}}
+\newcommand{\sbb}[2]{_{{#1},{#2}}}
+
+\newcommand{\ib}[1]{(i,{#1})}
+\newcommand{\jb}[1]{(j,{#1})}
+\newcommand{\bb}[2]{({#1},{#2})}
+
+\newcommand{\Ni}{N_i}
+\newcommand{\Nj}{N_j}
+
+%\newcommand*{\vertbar}{\rule[-1ex]{0.5pt}{2.5ex}}
+%\newcommand*{\horzbar}{\rule[.5ex]{2.5ex}{0.5pt}}
+\DeclareMathOperator{\rank}{rank}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}{Corollary}[theorem]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}{Definition}
+\newtheorem{example}{Example}
+
+\DeclareMathOperator{\sign}{sign}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+
+\begin{document}
+
+\title{Pruning for Cross-Sum Addition in POMDPs with Multiple Objective Functions}
+
+\author{\name Gerhard Kurz \email gerhardkurz@gmx.de \\
+       \addr XXX\\
+       XXX
+       \AND
+       \name Selim~\"{O}zgen \email selim.oezgen@kit.edu \\
+       \addr Institute of Anthropomatics and Robotics, Karlsruhe Institute of Technology,\\
+        Karlsruhe, 76131, Germany
+       \AND
+       \name M\"{u}beccel Demirekler \email demirek@metu.edu.tr \\
+       \addr Department of Electrical and Electronics Engineering, Middle East Technical University,\\
+       Ankara, 06800, Turkey}
+
+% For research notes, remove the comment character in the line below.
+% \researchnote
+
+\maketitle
+
+\begin{abstract}
+It is possible to represent the value function in POMDPs as a piecewise linear function. Exact value iteration algorithm searches for this value function by creating an exponential number of linear functions at each step, many of which can be pruned without changing the value of the value function. This pruning procedure is made possible by the use of linear programming.
+	
+The exponential increase in the number of vectors in any step of the exact value iteration algorithm is due to an operation called the cross-sum addition of a set of vectors. This operation results in a new set of vectors. It is known that for any of the \textit{summand} vectors in this new set to be non-dominated, the \textit{addend} vectors entering the cross-sum addition should have intersecting support sets.	
+	
+This paper offers a new algorithm called \textit{Cross-Sum Pruning with Multiple Objective Functions}, where the aim is to find the vectors that have non-intersecting support sets with the current active vectors in each simplex iteration. This approach is useful because when two vectors from two different sets with non-intersecting support sets are detected, it is possible to delete all ordered pairs containing these two vectors. And this amounts to a simple sign check of the coefficients of a row of the simplex tableau. 
+\end{abstract}
+
+\section{Introduction}
+A partially observable Markov decision process (POMDP) models an agent acting in an uncertain environment with imperfect actuators and noisy sensors. Due to imperfect actuators, the effect of the action might not be deterministic and that brings forward the use of a probabilistic model for the state transition with respect to the selected action. Moreover, the noise in sensors causes the state to be observed partially; thus we need to define a probabilistic relation for receiving an observation when any state and action couple is given. 
+
+This framework is eligible for many real life problems that require complex models. Therefore POMDPs have received much attention and applied in diverse areas such as preference elicitation for different uses of an intelligent system~\cite{Boutilier2002}, dialogue management \cite{Williams2005}, radar resource management \cite{mallick2012integrated}, scheduling in sensor networks \cite{hero2007foundations}, healthcare \cite{hoey2010automated,Boger2005,Boger2006,hauskrecht2000planning}, target tracking \cite{Hsu2008}, collision avoidance \cite{temizer2010collision}, etc. Even though POMDPs provide the possibility for modeling various phenomena, the huge computational cost for coming up with an exact solution limits its use.
+
+The value function of a POMDP can be calculated by dynamic programming. Moreover, when the model has discrete state, action, and observation spaces, the value function comes out as a piecewise linear convex function for any finite planning horizon \cite{smallwood1973optimal}. A piecewise linear convex function can be represented by a set of vectors where each vector is used to represent the value function for some convex subset of the solution set. However during the dynamic programming update, the number of possible vectors grows linearly with the cardinality of the action set and exponentially with the cardinality of the observation set \cite{monahan1982state}. 
+
+The computation of all possible vectors for each step of the exact value iteration algorithm is quite straightforward. But this set of vectors should be pruned to a minimal subset retaining the same value function over the state space. The task of removing the useless vectors is typically known as \textit{pruning} and is done by solving a number of linear programs (LPs).
+
+Even in the finite horizon planning case, finding the optimal policy which maps the belief states to actions is a PSPACE-hard problem \cite{Papadimitriou1987}. Improving the scalability of solution methods for POMDPs has been a critical research topic since the 1970s \cite{Platzman1980,white1991survey,boutilier1996computing}. There is a field of research that exploits the properties of the dynamic programming update steps to decrease the complexity of the LPs to be solved \cite{zhang1996planning},  \cite{cassandra1997incremental}, \cite{cassandra1998exact}, \cite{feng2004region}. The attention reached a peak at the beginning of 2000s. This is due to point based value iteration algorithms, where the value function computations are done only for a finite subset of the belief space \cite{Pineau2003,Aberdeen2003,shani2013survey}. When high accuracy of the solution is required, the use of exact value iteration algorithms, thus pruning, is inevitable.
+
+This paper focuses on the cross-sum operation. In any step of the exact value iteration algorithm, the input vectors are first multiplied by different projection matrices resulting in multiple set of vectors. After this operation, the Cartesian product of these new set of vectors are taken. Each n-tuple refers to a different selection of vectors and the vectors in an n-tuple are summed up to find an action dependent value function vector. This is called as the cross-sum addition \footnote{This operation is well known in convex analysis and defined as Minkowski addition \cite{Ghosh1993a}. The term was named after the founder Hermann Minkowski \cite{Schneider2013}. We will stick to the term cross-sum addition as preferred in the decision theoretic planning community.}
+
+Below in Section \ref{sec:POMDP}, we briefly introduce  mathematical details of the POMDP model. 
+Section \ref{sec:Value} gives the properties of the optimal value function. 
+
+Section \ref{chapter:ExactValueAlgorithms} exploits the theoretical framework for the cross-sum operation where the number of vectors increase exponentially.
+
+Section \ref{sec:Sim} gives the test results on both the artificial and benchmark problems. 
+Section \ref{sec:Conc} concludes the paper. 
+
+\section{Partially Observable Markov Decision Processes}
+\label{sec:POMDP}
+In mathematical terms, POMDP is defined as $(\mathcal{S, A, \,} \Theta, \mathcal{T, O, R})$, where;
+\begin{itemize}
+	\item $\mathcal{S}$ corresponds to a finite set of world states where each state will be denoted by $s \in \mathcal{S}$ 
+	\item $\mathcal{A}$ is a finite set of actions that the agent can execute where each action will be denoted by $a \in \mathcal{A}$
+	\item $\mathcal{T}: \mathcal{S \times A \times S} \rightarrow [0, 1]$ defines the transition probability distribution $p(s'|s,a)$ that describes the effect of action $a$ on the state of the world. $s' \in \mathcal{S}$ is a random variable that described the state after action $a$ is taken when state was $s$. This transition function models the stochastic nature of the environment.
+	\item $r(s,a) \in \mathcal{R}$ corresponds to the reward models $\mathcal{S \times A \rightarrow \mathcal{R}}$ that the agent receives for executing action $a$ when the state is $s$.
+	\item $\Theta$ is a finite set of observations where each observation will be denoted by $o \in \Theta$
+	\item $\mathcal{O} : \Theta \times \set{S} \times \set{A} \rightarrow [0, 1]$ defines the observation probability distribution $p(o|s,a)$ that models the effect of actions and states on observations
+\end{itemize}
+
+Optimal behavior in a POMDP requires access to the entire history of the process. This statistic is known as \textit{belief state}. An belief state represents all information available to the agent at the decision time that is relevant for the selection of the optimal action. We define $\set{B} = \Pi(\set{S})$ to be the space of all probability distributions over $\set{S}$. Then, $\set{B}$ is a unit-D simplex. 
+\begin{definition}
+	\label{def:unitSimplex}
+	Unit-D simplex is defined as 
+	\begin{equation}
+	\set{B} = \{b \in \mathbb{R}^{1 \times D}_{\geq 0} : \quad b\mathbf{e} = 1 \}
+	\end{equation}	where $\mathbf{e} = [1 \ldots 1]^{T}$.
+\end{definition}
+
+The Markov property entails that the random variable $s_{t+1}$ is only dependent on the distribution of the previous state $s_{t}$ and action $a_{t}$. In mathematical terms,
+$$p(s_{t+1}|s_{t},\ldots,s_{0},a_{t},\ldots,a_{0}) = p(s_{t+1}|s_{t},a_{t})$$
+As there are a finite number of states, define $D := |\set{S}|$. Then, this probability distribution can be described by a matrix $\mathbf{P}(a) \in \mathbb{R}^{D \times D}_{\geq 0}$, as follows:
+\begin{align}
+\label{eqn:pdfinMatrix}
+(\mathbf{P}(a))_{ij} := p(s_{t+1} = j| s_t = i , a_t = a )
+\end{align}
+Similarly, we define the immediate reward function as a vector $\mathbf{r}(a) \in \mathcal{R}^{D \times 1}$, as follows:
+\begin{align}
+\label{eqn:rewardinVector}
+(\mathbf{r}(a))_{i} := r(s_t = i, a_t = a)
+\end{align}
+
+Using Equation \ref{eqn:pdfinMatrix} and defining the diagonal matrix $(\mathbf{D}(a,o)) \in \mathbb{R}^{D \times D}_{\geq 0}$:
+\begin{align}
+\label{eqn:opdfinMatrix}
+(\mathbf{D}(a,o))_{ii} &:= p(o_{t+1} = o| s_t = i , a_t = a), \,\, 1 \leq i \leq D\\
+(\mathbf{D}(a,o))_{ij} &:= 0, \,\, 1 \leq i,j \leq D, i \neq j
+\end{align}
+we arrive at
+\begin{align}
+\label{eq:updatedBeliefStateVector}
+b_{t+1} = \frac{b_t \mathbf{P}(a) \mathbf{D}(a,o)}{b_t \mathbf{P}(a) \mathbf{D}(a,o) \vec{e}}
+\end{align}
+where $a_{t}=a$, $o_{t+1}=o$ and $\vec{e}$ is defined before.
+
+
+\section{Value Function}
+\label{sec:Value}
+Our interest is finding the optimal sum of the finite horizon reward for a given time horizon. The optimal value function for finite n-steps-to-go problem is defined as follows:
+\begin{align}
+V_{n}^{\ast}(b)=\max_{a \in \mathcal{A}}  
+\left( \sum_{s\epsilon \mathcal{S}}r(s,a)b(s)+\sum_{o \in \Theta}P(o|b,a)V_{n-1}^{\ast}(b_{o}^{a}) 
+\right)	
+\label{eq:nStepsToGo}
+\end{align}	
+where $V^{\ast}$ is the value function to be backed up at each time step and $P(o|b,a)$ is the probability of observing $o$ for the belief state $b$ when action $a$ is executed. $b_{o}^{a}$ is the updated belief state after action $a$ is executed and observation $o$ is received. The calculation of $b_{o}^{a}$ can be given as follows:
+\begin{align}
+b_{o}^{a}(s^{'})=\frac{P(o|a,s^{'})\sum_{s}P(s^{'}|s,a)b(s)}{\sum_{s,s^{''}}P(o|a,s^{''})P(s^{''}|s,a)b(s)}
+\label{eq:updatedBeliefState}
+\end{align}
+
+It is beneficial to break down the optimal finite horizon POMDP value function into a series of related value functions. Optimal finite horizon POMDP value function given in Equation~\ref{eq:nStepsToGo} can be written in a series of functions;
+\begin{subequations}
+	\label{eqn:valueIterationInSteps}
+	\begin{align}
+	\label{eqn:maxina}
+	V_{n}^{\ast}(b) &= \max_{a \in \mathcal{A}} V_{n}^{\ast,a}(b) \\ 
+	V_{n}^{\ast,a}(b) &= \sum_{o \in \Theta} V_{n}^{\ast,a,o}(b) \label{eq:crosssumValue} \\
+	V_{n}^{\ast,a,o}(b) &= \frac{1}{|\Theta|} r(b,a) + \sigma(b,a,o)V_{n-1}^{\ast}(b_{o}^{a}) \label{eq:subalpha}
+	\end{align}
+\end{subequations}
+where $\sigma(b,a,o)$ is the conditional probability of an observation. It is calculated as 
+\begin{align*}
+\sigma(b,a,o) = \sum_{s,s^{''}}P(o|a,s^{''})P(s^{''}|s,a)b(s) 
+\end{align*}
+Note that this expression is the same as the denominator of Equation \ref{eq:updatedBeliefState}. Taking advantage of this form, Sondik \cite{smallwood1973optimal} showed that the optimal finite horizon value function is piecewise linear and convex for any horizon $n$. Therefore, the value function $V_{n}^{\ast}$ in Equation~\ref{eq:nStepsToGo} can be represented by a number of vectors represented by $\Gamma_{n}$.
+\begin{equation}
+V_{n}^{\ast}(b) =\max_{\bm{\gamma}\in \Gamma_{n}}b.\bm{\gamma} 
+\label{eq:sondik}
+\end{equation}
+where $\bm{\gamma}\in \Gamma_{n}$ and $b.\bm{\gamma}$ is the dot product between a belief state and a vector. Suffice it to say that due to Equation \ref{eq:subalpha}, $|\Gamma_{n}|$ increases exponentially at each iteration.
+
+\section{Exact Value Iteration}
+
+Recall that our aim is to calculate the optimal value function $J^{\ast}(b), \forall b \in \sB$ for a fixed planning horizon $N$. For this, we start from $V_{N}^{\ast}(b)$ and try to calculate $V_{0}^{\ast}(b) = J^{\ast}(b)$. As seen from the previous section, this means to compute $V_{t}^{\ast}$ from $V_{t+1}^{\ast}$. We will now show that this is equivalent to compute the set $\Gamma_{t}$ from the set $\Gamma_{t+1}$. 
+
+Using Equations \ref{eq:stepsToGo} and \ref{eq:sondik} and defining $\mathbf{R}(a,o):=\mathbf{P}(a)\mathbf{D}(a,o)$,
+\begin{align}
+V_{t}^{\ast}(b)&=\max_{a \in \mathcal{A}}  
+\left( b\vec{r}(a)+\sum_{o \in \Theta}p(o|b,a)\max_{\bm{\gamma}\in \Gamma_{t+1}}b_{o}^{a}\bm{\gamma}
+\right)\\
+V_{t}^{\ast}(b)&=\max_{a \in \mathcal{A}}  
+\left( b\vec{r}(a)+\sum_{o \in \Theta}p(o|b,a)b_{o}^{a}w(b_o^a,\Gamma_{t+1})
+\right)\\
+V_{t}^{\ast}(b)&=\max_{a \in \mathcal{A}}  
+\left( b\vec{r}(a)+\sum_{o \in \Theta}
+b \mathbf{R}(a,o) \vec{e}
+\frac{b \mathbf{R}(a,o)}{b \mathbf{R}(a,o) \vec{e}}w(b_o^a,\Gamma_{t+1})
+\right)\\
+V_{t}^{\ast}(b)&=\max_{a \in \mathcal{A}}  
+\left( b\vec{r}(a)+\sum_{o \in \Theta}b \mathbf{R}(a,o)w(b_o^a,\Gamma_{t+1})
+\right) \label{eq:stepsToGoMatrix}
+\end{align}
+We want to show that it is possible to find a vector set $\Gamma_{t}$ such that,
+\begin{align}
+V_{t}^{\ast}(b)&=\max_{\bm{\gamma}\in \Gamma_{t}}b\bm{\gamma} \label{eq:sondikNew}
+\end{align}
+Then it easily follows that,
+\begin{align}
+J^{\ast}(b) &= V_{0}^{\ast}(b) = \max_{\bm{\gamma}\in \Gamma_{0}}b\cdot\bm{\gamma} \label{eq:expectedCostinVector}
+\end{align}
+Note that we have not discussed yet how to find the set $\Gamma_{t}$ described in Equation \ref{eq:sondikNew}. Before going into the mathematical details of arriving from Equation \ref{eq:stepsToGoMatrix} to Equation \ref{eq:sondikNew}, we want to discuss the procedure verbally. Note that we can first calculate \ref{eq:stepsToGoMatrix} for each $a \in \mathcal{A}$ and then take the outer maximization. Then for a fixed value of $a$, since the first summand is fixed, if the second summand is PWLC then the whole summation would be PWLC. Finally for the second summand, the summation of a set of PWLC functions is a also PWLC function. 
+
+In mathematical terms, optimal finite horizon POMDP value function given in Equation~\ref{eq:stepsToGo} can be written in a series of related value functions in terms of vector operations;
+\begin{align}
+V_{t}^{\ast}(b) &= \max_{a \in \mathcal{A}} V_{t}^{\ast,a}(b) \label{eq:valueMaxim}\\ 
+V_{t}^{\ast,a}(b) &= \sum_{o \in \Theta} V_{t}^{\ast,a,o}(b) \label{eq:valueCrossSum} \\
+V_{t}^{\ast,a,o}(b) &= \frac{1}{|\Theta|} b\vec{r}(a) + p(o|b,a)V_{t+1}^{\ast}(b_{o}^{a}) \label{eq:valueSubAlpha} 
+\end{align}
+Equations \ref{eq:valueMaxim}, \ref{eq:valueCrossSum}, \ref{eq:valueSubAlpha} show a way to decompose Equation \ref{eq:stepsToGo} into smaller parts while calculating one step of the dynamic programming algorithm. Using Equations \ref{eq:valueSubAlpha} and \ref{eq:stepsToGoMatrix} and Definition \ref{def:witnessedVector},
+\begin{align}
+V_{t}^{\ast,a,o}(b) = \frac{1}{|\Theta|} b\vec{r}(a)+b \mathbf{R}(a,o) w(b_o^a,\Gamma_{t+1}) \label{eq:valueSubAlphaSondik}
+\end{align}
+In Equation \ref{eq:valueSubAlphaSondik}, there is a nontrivial maximization $w(b_o^a,\Gamma_{t+1})$ which should be calculated for the whole belief set $\sB$ for any fixed values of $a$ and $o$. As Sondik and Smallwood note \cite{smallwood1973optimal}, $w(b_o^a,\Gamma_{t+1})$ is a finitely valued function of $b$. As $V_{t+1}^{\ast}(.)$ is a convex function and $b_o^a$ is a continuous function of $b$, $w(b_o^a,\Gamma_{t+1})$ partitions the belief set into a finite number of regions such that $w(b_o^a,\Gamma_{t+1})$ is single valued over each region.
+
+Note that the calculation of Equation \ref{eq:valueSubAlphaSondik} should be repeated for $|\set{A}|\times|\Theta|$ times. Once the vector that gives the maximum value for each belief state $b \in \sB$ is found, Equations \ref{eq:valueMaxim}, \ref{eq:valueCrossSum} should also be performed for the whole belief set $\sB$. It is also possible to write Equation \ref{eq:valueSubAlphaSondik} in vector form as follows,
+\begin{align}
+\bg_{t}^{a,o}(b) = \frac{1}{|\Theta|} \vec{r}(a)+\mathbf{R}(a,o)w(b_o^a,\Gamma_{t+1}) \label{eq:vectorSubAlphaSondik}
+\end{align}
+Note that $\bg_{t}^{a,o}$ here is a function of $b$, due to the term $w(b_o^a,\Gamma_{t+1})$. Assume that $\bg_i = w(b_o^a,\Gamma_{t+1})$. As we know that $R(\bg_i,\Gamma_{t+1})$ is a connected subset of $\sB$, we can see that this function has a constant value as long as $b_o^a \in R(\bg_i,\Gamma_{t+1})$. Then,
+\begin{align}
+\bg_{t}^{a}(b) = \sum_{o \in \sO} \bg_{t}^{a,o}(b) \label{eq:vectorSubAlphaAfterActionSondik}
+\end{align}
+Finally,
+\begin{align}
+d_{t}(b) &= \argmax_{a \in \sA} b\bg_{t}^{a}(b) \\
+\bg_t(b) &= \bg_t^{d_t(b)}(b) \label{eq:vectorSubAlphaAfterObservationSondik}
+\end{align}
+
+\subsection{Definitions for the Value Function}
+
+It is seen that the value function is a function over $\set{B}$ which is a $D-1$ dimensional space. Each linear segment is a hyperplane in belief state space and can be represented by an $D$-vector of coefficients, which is shown as $\bm{\gamma}$ in Equation \ref{eq:sondik}. Defining $\bm{\gamma} = [\bm{\gamma}(1)\ldots\bm{\gamma}(D)]^{T}$, we will arrive at $b.\bm{\gamma} = \sum_{l = 1 }^{D}b(l)\bm{\gamma}(l)$. 
+
+$\Gamma_{n}$ in Equation \ref{eq:sondik} represents the set of 'dirty' vectors for n-steps to go value function. While our focus is on the pruning procedure for any given time step, the time index will be dropped and the dirty set will be denoted by  $\bar{\Gamma}=\{\bm{\gamma}_{i}\}_{i=1}^{N}$, where $\bm{\gamma}_{i}\in \mathbb{R}_{+}^{D}$, $D \ll N$. 
+
+\begin{definition}
+	\label{def:supportSet}
+	The support set of $\bm{\gamma}_{i} \in \bar{\Gamma}$ is defined as;
+	\begin{align}
+	R(\bm{\gamma}_{i},\bar{\Gamma}) = \{b\in\mathcal{B}: b \bm{\gamma}_{i} > b \bm{\gamma}_{j} , \quad \forall \bm{\gamma}_{j}  \in \bar{\Gamma}- \{\bm{\gamma}\} \}
+	\end{align}
+\end{definition}
+
+\begin{definition}
+	\label{def:cleanset}
+	The clean set, $\Gamma$, is defined as follows:
+	\begin{align}
+	\bm{\gamma}_{i} \in \Gamma \iff 
+	R(\bm{\gamma}_{i},\bar{\Gamma}) \neq \emptyset
+	\end{align}
+\end{definition}
+Therefore, $R(\bm{\gamma}_{i},\bar{\Gamma}) = R(\bm{\gamma}_{i},\Gamma)$.
+
+\begin{definition}
+	Any point $b \in R(\bm{\gamma}_{i},\bar{\Gamma})$ is called a witness point for vector $\bm{\gamma}_{i}$ relative to the set $\bar{\Gamma}$.
+\end{definition} 
+
+
+\section{Extending the Theoretical Framework for the Cross-Sum Operation}
+\label{chapter:ExactValueAlgorithms}
+In Chapter \ref{chapter:Planning}, we have discussed the exact value iteration algorithm. Section \ref{sec:complexityBound} introduced the enumeration algorithm for exact value iteration which is an upper bound for the computational complexity of the problem. Here, all possible vectors are first created and then pruned to a minimal set of non-dominated vectors. This pruning operation is explained in Chapter \ref{chapter:FrameworkForPruning}. 
+
+The computational complexity of the exact value iteration algorithm is mainly due to the cross-sum operation defined over a set of vectors shown in Equation \ref{eq:crosssum}. The number of vectors created at the cross-sum step are $|\bar{\G}_{t}^{a}| =  \prod_{o \in \sO}|\Gamma_{t}^{a,o}| \approx |\Gamma_{t+1}|^{|\Theta|}$. However, the creation of the set $\bar{\G}_t$ is not necessarily as costly as discussed in Section \ref{sec:complexityBound}. There are many algorithms that use different properties of the cross-sum operation which is a summation over different PWLC functions. In this chapter, we will first introduce these algorithms and then use the framework proposed in Chapter \ref{chapter:FrameworkForPruning} to offer a novel algorithm. 
+
+
+\subsection{Conventions}
+Denote $M :=|\Theta|$ as the observation cardinality. We have $M$ sets $\{\Gamma_m\}_{m=1}^{M}$, where each $\Gamma_m$ denotes a set of vectors. It is reasonable to think that $\Gamma_m$ is a set of clean vectors as it is possible to prune this set before starting the cross-sum operation. That is, $\Gamma_m = \PR(\G_m)$. Let $N_m := |\Gamma_m|$. Then we can write $\Gamma_m = \{\bg_{m,1},\ldots,\bg_{m,{N_m}}\}$. Each set $\G_m$ can also be described by the set of indices $Q_m = \{1,\ldots,N_m\}$. 
+
+We will define a recursive structure for the cross-sum operation. Define $\bar{\G}_{k:M} := \bigoplus_{m=k}^M \G_m$, $\G_{k:M} := \PR(\bar{\G}_{k:M})$ and $N_{k:M} := |\G_{k:M}|$. For the indices, define $Q_{k:M} = Q_k \times Q_{k+1} \times \ldots \times Q_M$. The vectors in $\bar{\G}_{k:M}$ can be uniquely defined by the indices in $Q_{k:M}$. 
+
+$\Gamma$ denotes the clean set after the cross-sum operation. That is $\G := \G_{1:M}$. Denote $N := N_{1:M}$. Then we can write $\G = \{\bg_1,\ldots,\bg_N\}$. Recall that any element $\bg_i \in \bar{\G}_{1:M}$ can be represented by $(i_1,i_2,\ldots,i_M) \in Q_{1:M}$ where $i_j$ corresponds to the $i_j$th element in set $\G_j$. Then $(i_1,i_2,\ldots,i_M) \in Q_{1:M} \iff \bg_i = \sum_{m=1}^M \bg\sbb{m}{i_m}$. 
+
+The support set of vector $\bg_{m,k}$ in $\G_i$ will be denoted by $\sB\sbb{m}{k} := R(\bg\sbb{m}{k},\G_m)$. The support set of vector $\bg_j$ in $\G$ will be denoted by $\sB_{j} := R(\bg_j,\G_{1:M})$.
+
+The dirty set of vectors, $\bar{\Gamma}$, will also be denoted by the set $F_{0}=\{1,\ldots,N\}$, where the vectors will be represented by their indexes. As we give our decision about the vectors in the dirty set $\bar{\Gamma}$, the size of $F_{0}$ decreases. For notational convention, we will define $F$, which represents the index of current dirty set of vectors, respectively. At initialization, the dirty set contains all the vectors, $F = F_{0}$. All algorithms continue until $F = \emptyset$. In a similar manner, we will define $Q_{\infty}$ and $Q$ which describe the final and current clean set of vectors, respectively. The indexes of the vectors in $\Gamma$ are one-to-one correspondent with the set $Q_{\infty}$; that is, $\Gamma = \bar{\Gamma}_{Q_{\infty}}$. At the beginning of the algorithm, $Q=\emptyset$ and when the algorithm is terminated, $Q=Q_{\infty}$.
+
+\section{Known Exact Value Iteration Algorithms}
+
+Smallwood et al. noted that the cross-sum operation partitions the belief set in a particular way \cite{smallwood1973optimal}. The special structure of the cross-sum operation can be summarized by the following Lemma \ref{lem:regionIntersection}:
+\begin{lemma}
+	\label{lem:regionIntersection}
+	Suppose we have $\{\Gamma_m\}_{m=1}^{M}$. Take $\bg_i = \sum_{m=1}^M \bg\sbb{m}{i_m}$. Then,  
+	\begin{equation}
+	\sB_{i} = \bigcap_{m = 1}^M \sB\sbb{m}{i_m}
+	\end{equation}
+\end{lemma}
+\begin{proof}
+	$(\Rightarrow:)$ Take $b \in \sB_{i}$ and assume that $\exists l$ such that $b \notin \sB\sbb{l}{i_l}$. Then $\exists k$ such that $b \in \sB\sbb{l}{k}$. Form $\btg_i = \sum_{m\neq l} \bg\sbb{m}{i_m} + \bg\sbb{l}{k}$. Note that $b\btg_i > b\bg_i$. As $\btg_i \in \bar{\G}_{1:M}$, $\exists \bg_j \in \Gamma_{1:M}$ such that $b\bg_j \geq b\btg_i$. Then $b\bg_j > b\bg_i$. This is not possible as $b \in \sB_{i}$. Therefore $b \in \sB\sbb{l}{i_l}$.
+	
+	$(\Leftarrow:)$ Take $\bg_i = \sum_{m} \bg\sbb{m}{i_m}$ and $b \in \bigcap_{m = 1}^M \sB\sbb{m}{i_m}$. Assume $\exists \bg_j \in \Gamma_{1:M}$ such that $b\bg_j > b\bg_i$. We know that $\bg_j = \sum_{m} \bg\sbb{m}{j_m}$. Then $\exists m$ such that $b\bg\sbb{m}{j_m}  > b\bg\sbb{m}{i_m}$. Contradiction. 
+\end{proof}
+
+There are many algorithms that exploit the special structure in the cross-sum operation of many sets of vectors to reduce the number of constraints in the LPs. Before going into the algorithms, we want to introduce some mathematical definitions that would help us with explaining these algorithms.
+\begin{definition}
+	\label{def:Idefinition}
+	For a given set of vector sets $\{\Gamma_m\}_{m=1}^{M}$, define the following operator $\I$;
+	$$\I(\G_1,\ldots,\G_M) = \left\lbrace (i_1,\ldots,i_M) | \bigcap_m \sB\sbb{m}{i_m} \neq \emptyset \textnormal{ where } i_m \in Q_m, \,\, 1 \leq m\leq M \right\rbrace$$
+	When a belief subset $\tilde{\sB}$ is also given, the operator becomes;
+	$$\I(\tilde{\sB};\G_1,\ldots,\G_M) = \left\lbrace (i_1,\ldots,i_M) | \left( \bigcap_m \sB\sbb{m}{i_m}\right) \bigcap \tilde{\sB} \neq \emptyset \textnormal{ where } i_m \in Q_m, \,\, 1 \leq m\leq M \right\rbrace$$
+\end{definition}
+The following equation shows the relation between the set and index notations.
+$$\sum_{m=1}^M \bg\sbb{m}{i_m} \in \G \iff (i_1,\ldots,i_M) \in \I(\G_1,\ldots,\G_M)$$
+Therefore $|\G| = |\I(\G_1,\ldots,\G_M)|$. Operator given in Definition \ref{def:Idefinition} is defined by Feng et al. \cite{feng2005efficient}. The following lemma shows clearly the iterative logic of the cross-sum operation. 
+\begin{lemma}
+	\label{lem:Irecursive}
+	Given $\{\Gamma_m\}_{m=1}^{M}$, the following statements are true.
+	$$(i_k,\ldots,i_M) \in \I(\G_k,\ldots,\G_M) \Rightarrow (i_{k+1},\ldots,i_M) \in \I(\G_{k+1},\ldots,\G_M)$$
+	$$(i_k,\ldots,i_M) \in \I(\tilde{\sB};\G_k,\ldots,\G_M) \Rightarrow (i_{k+1},\ldots,i_M) \in \I(\tilde{\sB};\G_{k+1},\ldots,\G_M)$$
+\end{lemma}
+\begin{proof}
+	Take $(i_k,\ldots,i_M)$. If $\bigcap_{m=k+1}^M \sB\sbb{m}{i_m} = \emptyset$, then $\bigcap_{m=k}^M \sB\sbb{m}{i_m} = \emptyset$. Therefore, $(i_k,\ldots,i_M) \notin \I(\G_k,\ldots,\G_M)$. 
+\end{proof}
+
+\begin{figure}[h]
+	\centering
+	\begin{subfigure}[b]{0.45\textwidth}
+		\begin{tikzpicture}[scale=0.8]
+		\begin{ternaryaxis}[
+		ticks=none,
+		grid=none,
+		xlabel=b(1) ,
+		ylabel=b(2),
+		zlabel=b(3),
+		%label style=sloped,
+		area style,
+		clip=false,
+		ternary limits relative=false,
+		]
+		
+		\addplot3 [fill=red!50] table {
+			A B C
+			1 0 0
+			0.2 0.6 0.2
+			0.1 0 0.9
+			%0.36 0.6 0.04
+			%0.1 0.9 0
+		};
+		%\addlegendentry{$R(\bm{\gamma}_{1},\Gamma)$}
+		\node[draw] at (axis cs:0.4,0.2,0.4)  {$\large \bg_{1,1}$};
+		
+		\addplot3 [fill=red!25] table {
+			A B C
+			1 0 0
+			0.2 0.6 0.2
+			0.1 0.9 0
+		};
+		%\addlegendentry{$R(\bm{\gamma}_{2},\Gamma)$}
+		\node[draw] at (axis cs:0.42,0.5,0.08)  {$\large \bg_{1,2}$};
+		
+		\addplot3 [fill=red!75] table {
+			0 0 1
+			%0.1 0.9 0
+			0.1 0 0.9
+			0.2 0.6 0.2
+			0.1 0.9 0
+			0 1 0
+			0 0 1	
+		};
+		%\addlegendentry{$R(\bm{\gamma}_{3},\Gamma)$}
+		\node[draw] at (axis cs:0.1,0.7,0.2)  {$\large \bg_{1,3}$};
+		
+		\node[inner sep=2pt,circle,draw,fill=black,pin=-15: \large $b_1$] at (axis cs:0.2,0.6,0.2) {};
+		\node[inner sep=2pt,circle,draw,fill=black,pin=-15: \large $b_2$] at (axis cs:0.156,0.334,0.5) {};
+		\end{ternaryaxis}
+		\end{tikzpicture}
+		\caption{Belief State Partition of set $\G_1$}
+		\label{fig:BSRCSG1}
+	\end{subfigure}
+	~
+	\begin{subfigure}[b]{0.45\textwidth}
+		\begin{tikzpicture}[scale=0.8]
+		\begin{ternaryaxis}[
+		ticks=none,
+		grid=none,
+		xlabel=b(1) ,
+		ylabel=b(2),
+		zlabel=b(3),
+		%label style=sloped,
+		area style,
+		ternary limits relative=false,
+		]
+		
+		
+		\addplot3 [fill=blue!25] table {
+			A B C
+			1 0 0
+			0.5 0 0.5
+			0 0.5 0.5
+			0 1 0
+		};
+		\node[draw] at (axis cs:0.4,0.4,0.2)  {$\large \bg_{2,2}$};
+		
+		\addplot3 [fill=blue!50] table {
+			A B C
+			0.5 0 0.5
+			0 0.5 0.5
+			0 0 1
+		};
+		\node[draw] at (axis cs:0.15,0.15,0.7)  {$\large \bg_{2,1}$};
+		
+		%\node[draw] at (axis cs:0.25,0.6,0.15)  {$b$};
+		\node[inner sep=2pt,circle,draw,fill=black,pin=-10: \large $b_1$] at (axis cs:0.2,0.6,0.2) {};
+		\node[inner sep=2pt,circle,draw,fill=black,pin=-15: \large $b_2$] at (axis cs:0.156,0.334,0.5) {};
+		\end{ternaryaxis}
+		\end{tikzpicture}
+		\caption{Belief State Partition of set $\G_2$}
+		\label{fig:BSRCSG2}
+	\end{subfigure}
+	
+	
+	\begin{subfigure}[b]{0.45\textwidth}
+		\begin{tikzpicture}[scale=0.8]
+		\begin{ternaryaxis}[
+		ticks=none,
+		grid=none,
+		xlabel=b(1) ,
+		ylabel=b(2),
+		zlabel=b(3),
+		%label style=sloped,
+		area style,
+		clip=false,
+		ternary limits relative=false,
+		]
+		
+		\addplot3 [fill=purple!80] table {
+			A B C
+			1 0 0
+			0.2 0.6 0.2
+			0.1 0 0.9
+			%0.36 0.6 0.04
+			%0.1 0.9 0
+		};
+		%\addlegendentry{$R(\bm{\gamma}_{1},\Gamma)$}
+		\node[draw] at (axis cs:0.5,0.2,0.3)  {$(1,2)$};
+		
+		\addplot3 [fill=purple!65] table {
+			A B C
+			1 0 0
+			0.2 0.6 0.2
+			0.1 0.9 0
+		};
+		%\addlegendentry{$R(\bm{\gamma}_{2},\Gamma)$}
+		\node[draw] at (axis cs:0.42,0.5,0.08)  {$(2,2)$};
+		
+		\addplot3 [fill=purple!50] table {
+			0 0 1
+			%0.1 0.9 0
+			0.1 0 0.9
+			0.2 0.6 0.2
+			0.1 0.9 0
+			0 1 0	
+		};
+		%\addlegendentry{$R(\bm{\gamma}_{3},\Gamma)$}
+		\node[draw] at (axis cs:0.08,0.7,0.22)  {$(3,2)$};
+		
+		\addplot3 [fill=purple!30] table {
+			A B C
+			0.156 0.334 0.5
+			0 0.5 0.5
+			0 0 1
+			0.1 0 0.9
+		};
+		\node[draw] at (axis cs:0.04,0.1,0.86)  {$(3,1)$};
+		
+		\addplot3 [fill=purple!15] table {
+			A B C
+			0.5 0 0.5
+			0.156 0.334 0.5
+			0.1 0 0.9
+		};
+		\node[draw] at (axis cs:0.2,0.1,0.7)  {$(1,1)$};
+		
+		\node[inner sep=2pt,circle,draw,fill=black,pin=-15: \large $b_1$] at (axis cs:0.2,0.6,0.2) {};
+		\node[inner sep=2pt,circle,draw,fill=black,pin=-15: \large $b_2$] at (axis cs:0.156,0.334,0.5) {};
+		\end{ternaryaxis}
+		\end{tikzpicture}
+		\caption{Belief State Partition of set $\G_1 \oplus \G_2$}
+		\label{fig:BSRCSG12}
+	\end{subfigure}
+	
+	\caption{Cross-sum of two sets $D=3$}
+	\label{fig:BSRCS}
+\end{figure}
+
+The belief state representation of the value function can be seen in Figure \ref{fig:BSRCS}. In the figure, a simple case of the cross-sum operation where $D=3$ and $M=2$ is investigated. The support set of the vectors in the figure are denoted by the vector names in Figures \ref{fig:BSRCSG1} and \ref{fig:BSRCSG2}. In Figure \ref{fig:BSRCSG12}, the support set of the vectors is shown by their index numbers $(i_1,i_2)$. As can be seen from the figure, for the belief point $b_1$, there are $D$ active vectors from the set $\G_1$. Therefore, point $b_1$ is a vertex point of set $\G_1$. If a belief point $b_1$ is a vertex of one of the input sets, it naturally becomes a vertex of the output set. Discarding degeneracies, the point $b$ would be in the support set of a single vector for the other input sets of the cross-sum operation (in our case $\bg_{2,2}$). One important observation can be made here. If there are less than $D$ vectors for any of the input sets $\G_i$, this results in a degeneracy. The solution at belief point $b_2$ is such a case. There are two active vectors from both $\G_1$ and $\G_2$ at point $b_2$ and the cross-sum of all vectors are inside the clean set. Lemma \ref{lem:regionIntersection} says that $\bg_{1,2} + \bg_{2,1}$ cannot be an active vector as $\sB\sbb{1}{2} \cap \sB\sbb{2}{1} = \emptyset$. But finding if the regions of two vectors from different sets is possible only by writing the suitable LPs. 
+
+It is also possible to investigate the cross-sum operation in the vector space representation of the value function. In \cite{Zhang2009}, Zhang uses the vector space formulation particularly for the cross-sum operation of different sets of vectors. It is known that optimal value function in the vector space forms a convex polyhedron and the cross-sum operation is the Minkowski addition of the the vectors that are forming these convex polyhedrons. If the vertices of each convex polyhedron has already been enumerated \cite{Avis1992}, this enumeration information can be used when writing the linear programs for finding the vertices of the resultant convex polyhedron. For the pruning operation, the aim is not to enumerate all the vertices of the value function \cite{Avis1992,Fukuda2004}, but to travel the least number of vertices until we can assure that all the vectors in our the final set are non-dominated.
+
+\subsection{Incremental Pruning Algorithm}
+\label{sec:incrementalpruning}
+
+First systematic approach to deal with the pruning operation for the cross-sum operation is offered by Cassandra et al. \cite{cassandra1997incremental} with the incremental pruning algorithm. Incremental pruning exploits the fact that $\PR$ and $\bigoplus$ operators in Equations \ref{eq:crosssum} and  \ref{eq:crosssumprune} can be interleaved. In mathematical terms,
+\begin{align}
+\label{eq:incrementalpruning}
+\PR(\G_1 \oplus \G_2 \oplus \G_3) = \PR(\G_1 \oplus \PR(\G_2 \oplus \G_3))
+\end{align}
+This idea is useful while $|\PR(\G_2 \oplus \G_3)|$ can be much less compared to $|\G_2 \oplus \G_3| = N_2 \times N_3$. Therefore, if the pruning operation is done before cross-sum operation with $\G_1$, the number of vectors created will be less compared to operand of the left hand-side of Equation \ref{eq:incrementalpruning}. In a similar manner when $M>3$,
+\begin{align}
+\label{eq:incrementalpruningmanysets}
+\PR \left( \bigoplus_{m=1}^M \G_m \right) = \PR \left(\G_1 \oplus \PR \left(\G_2 \oplus \ldots  \PR \left( \G_{M-1} \oplus \G_M \right) \ldots \right) \right)
+\end{align}
+The order of the sets in Equation \ref{eq:incrementalpruningmanysets} does not change the resultant clean set $\G$. Cassandra et al. \cite{cassandra1997incremental} also observed that, it might be beneficial to choose the sets $\G_i$ and $\G_j$ in the inner loops of Equation \ref{eq:incrementalpruningmanysets} if $|\PR(\G_i \oplus \G_j)|<<|\G_i \oplus \G_j|$.
+
+As can be seen Equation \ref{eq:incrementalpruningmanysets} has a recursive structure. To find $\G_{k:M}$, first $\G_k \oplus \G_{k+1:M}$ is calculated and $\PR(\G_k \oplus \G_{k+1:M}) = \G_{k:M}$ is performed. In Chapter \ref{chapter:FrameworkForPruning}, we have seen two different pruning operators; Lark's and iterative skyline algorithms. Both algorithms write an LP for any of these vectors inside $\bar{\G}_{k:M}$ to see if the vector is dominated. We need to solve $N_k \times N_{k+1:M}$ LPs to reach the set $\G_{k:M}$. For the Lark's algorithm, the number constraints inside the LP increases from $1$ to $N_k \times N_{k+1:M} + 1$ as the algorithm proceeds. If we have selected the Skyline Algorithm, the constraints in each LP would be $N_k \times N_{k+1:M} + 1$. Note that this operation should be repeated for $k$ going from $N$ to $1$. Note that at every step, we have two set of vectors that are being cross-summed. 
+
+\subsection{Generalized Incremental Pruning}
+
+\begin{algorithm}
+	\small
+	\singlespacing
+	\caption{Generalized Incremental Pruning} \label{alg:GIP}
+	\begin{algorithmic}[1]
+		\Procedure {GIP}{$\G_1,\ldots,\G_{M}$}
+		\State $\G \gets \G_{M}$
+		\State $k \gets M-1$
+		\While {$k \neq 0$}
+		\State $\G \gets$ GCS $(\G, \G_k)$
+		\State $k \gets k-1$
+		\EndWhile
+		\State\Return $\G$
+		\EndProcedure
+		\Procedure{GCS}{$\G_{1},\G_{2}$}
+		\State $\bar{\G} \gets \bar{\G}_{1:2}$, $F \gets Q_1 \times Q_2$, $Q \gets \emptyset$			
+		\While {$F \neq \emptyset$}
+		\State $(i_1,i_2) \gets \text{any element in}$  $F$
+		\State $\bgi \gets$ $\bg\sbb{1}{i_1} + \bg\sbb{2}{i_2}$
+		\State $(\delta,b) \gets \text{FNDBLF}(\bgi,\Psi)$ \label{step:gcsfindbeliefpt}
+		\If{$\delta > 0$}
+		\State $F \gets F \setminus \{(i_1,i_2)\}$
+		\Else
+		\State $\bg \gets \text{BEST}(b,\bar{\Gamma})$
+		\label{step:gcsbest}
+		\State $(i_1,i_2) \gets$ index of $\bgi$ in $\bar{\Gamma}$
+		\State $F \gets F \setminus \{(i_1,i_2)\}$
+		\State $Q \gets Q \cup \{(i_1,i_2)\}$		
+		\EndIf			
+		\EndWhile		
+		\State\Return $\bar{\G}_Q$
+		\EndProcedure
+	\end{algorithmic}				
+\end{algorithm}
+
+Cassandra et. al. gives an elaborate way to use Lemma \ref{lem:regionIntersection} in the cross-sum step of exact value iteration algorithm. The generalized incremental pruning algorithm is described in Algorithm \ref{alg:GIP}. The algorithm is basically a recursive call of the subroutine GCS which is a generalized version of the cross-sum of two set of vectors. Any element in the dirty set $F$ is represented by the index set $(i_1,i_2)$. The algorithm has a similar structure to Lark's algorithm given in Algorithm \ref{alg:lark}. Two routines are taken from Algorithm \ref{alg:lark}; FNDBLF and BEST. The FNDBLF routine in Step \ref{step:gcsfindbeliefpt} is used to find a belief point for a vector with respect to a given set of vectors. BEST routine in Step \ref{step:gcsbest} is used to select one of the dominating vectors if a belief state is given. This algorithm is used to find a witness point for a vector $\bgi$ with respect to the set $\Psi$. If the vector has a witness point with respect to the set $\Psi$, then it is a non-dominated vector. $\Psi$ can be one of the following sets:
+\begin{enumerate}
+	\item $\Psi = \G_{1} \oplus \G_{2}$
+	\item $\Psi = \bar{\G}_{Q}$
+	\item $\Psi = \left( \{\bg\sbb{1}{i_1}\} \oplus \G_{2}\right) \cup \left( \G_{1} \oplus \{\bg\sbb{2}{i_2}\} \right)$
+	\item $\Psi = \left( \{\bg\sbb{1}{i_1}\} \oplus \G_{2}\right) \cup \Psi_2$
+	\item $\Psi = \Psi_1 \cup \left( \G_{1} \oplus \{\bg\sbb{2}{i_2}\} \right)$	
+\end{enumerate}
+where $\Psi_1 = \left\lbrace \bg\sbb{1}{i_1} + \bg\sbb{2}{k} | (i_1,k) \in Q  \right\rbrace $ and $\Psi_2 = \left\lbrace \bg\sbb{1}{k} + \bg\sbb{2}{i_2}  | (k,i_2) \in Q  \right\rbrace$. Recall that before running the FNDBLF routine, we select a vector $(i_1,i_2)$. For the details of the algorithm, the reader can refer to \cite{cassandra1998exact}. We want to show what the selection of different $\Psi$ sets means. 
+
+When $\Psi = \G_{1} \oplus \G_{2}$ is selected, all the vectors are written inside the LP and the algorithm becomes similar to the LP of the Skyline algorithm given in Algorithm \ref{alg:skyline}. When $\Psi = \bar{\G}_{Q}$ is selected, the algorithm becomes similar to the Lark's algorithm as only the vectors in the clean set are considered inside the LP. For the other cases, we want to keep in mind that FNDBLF routine writes $$b(\bgi-\hat{\bm{\gamma}}) + \delta > 0 \quad \forall \hat{\bm{\gamma}} \in \Psi$$ Recall that $\bgi = \bg\sbb{1}{i_1} + \bg\sbb{2}{i_2}$.  
+
+When $\Psi = \left( \{\bg\sbb{1}{i_1}\} \oplus \G_{2}\right) \cup \left( \G_{1} \oplus \{\bg\sbb{2}{i_2}\} \right)$ is selected, the constraints inside the LP becomes
+\begin{align}
+b(\bg\sbb{m}{i_m}-\bg\sbb{m}{t_m}) + \delta > 0, \quad \forall t_m \in Q_m \setminus \{i_m\}, \,\, 1 \leq m \leq 2
+\end{align} 
+where for any $\delta \leq 0$, we have found a $b \in \sB\sbb{1}{i_1} \cap \sB\sbb{2}{i_2}$. 
+
+For the 4th and 5th cases there is a symmetry. For this, it is enough to investigate only one of these cases. When $\Psi = \left( \{\bg\sbb{1}{i_1}\} \oplus \G_{2}\right) \cup \Psi_2$ is selected,
+\begin{align*}
+&b(\bg\sbb{1}{i_1}-\bg\sbb{1}{t_1}) + \delta > 0, \quad \forall t_1 | \bg\sbb{1}{t_1} + \bg\sbb{2}{i_2} \in \Psi_2 \\
+&b(\bg\sbb{2}{i_2}-\bg\sbb{2}{t_2}) + \delta > 0, \quad \forall t_2 \in Q_2, \,\, t_2 \neq i_2
+\end{align*}
+where the second set of constraints restricts the region and the first set does the pruning operation over this region. This algorithm in great similarity with operating the Lark's algorithm over the belief region $\sB\sbb{2}{i_2}$. This variant of the incremental pruning algorithm has the smallest number of constraints in the LP. Yet, even in this case, the algorithm is defined only for two sets, therefore the effectiveness of the algorithm diminishes as more sets are cross-summed. For instance, when $M=3$, after the sets $\G_2 \oplus \G_3$ is cross-summed, the number of constraints inside the LP would vary between $|\G_{2:3}|$ to $N_1 + |\G_{2:3}|$. With a similar reasoning, when we consider Equation \ref{eq:incrementalpruningmanysets} where $M>3$, the number of constraints inside the LP will approach $|\G_{1:M}|$. 
+
+As we have discussed before, Lemma \ref{lem:regionIntersection} is first noticed by Smallwood et al. \cite{smallwood1973optimal} and later developed by Cassandra \cite{cassandra1997incremental}. Feng et al. \cite{feng2004region} have built the restricted region variants of the incremental pruning algortihm on this background. Therefore, the algorithms proposed by Feng et al. \cite{feng2005efficient} are a major improvement to the generalized incremental pruning algorithm when $M>2$. The generalization of 3rd case will be discussed in detail in the region intersection algorithm given in Algorithm \ref{alg:prunebyregionintersection} and 4th and 5th cases in restricted region algorithm given in Algorithm \ref{alg:restrictedregion}, respectively.
+
+\subsection{Intersection Based Incremental Pruning}
+\label{sec:regionIntersectionIncrementalPruning}
+
+Feng et al. \cite{feng2005efficient} generalize the proposition of Lemma \ref{lem:regionIntersection} as follows: Suppose we want to determine if a particular vector $\bg_i = \sum_{m=1}^M \bg\sbb{m}{i_m}$ is dominated. Instead of calculating the vector set $\bar{\G}_{1:M}$ and then searching for $\bg_i$, we can write an LP using the intersection of the support set of individual vectors $\bg\sbb{m}{i_m}$. This is equivalent to the following LP;
+\begin{equation}
+\label{eq:regionIntersectionLP}
+\begin{aligned}
+&\text{min} \, 0\\
+&b(\bg\sbb{m}{i_m}-\bg\sbb{m}{t}) > 0, \quad \forall t \in Q_m \setminus \{i_m\}, \,\, 1 \leq m \leq M\\
+&\sum_{l=1}^{D} b(l) = 1 \\
+&b(l)\geq 0, \quad 1 \leq l \leq D
+\end{aligned}
+\end{equation}
+However, the LP in Equation \ref{eq:regionIntersectionLP} should be solved for any $(i_1,\ldots,i_M)$ which means $\prod_i N_i$ LPs where every LP has $\sum_m N_m + 1$ constraints. Instead of writing an LP for every possible vector, Feng et al. \cite{feng2005efficient} proposes to use Lemma \ref{lem:Irecursive} and stop the recursion for any branch at step $k$ if $(i_{k+1},\ldots,i_M) \in \I(\G_{k+1},\ldots,\G_M)$ but $(i_{k},\ldots,i_M) \notin \I(\G_{k},\ldots,\G_M)$. 
+
+The algorithm for finding $\I(\G_1,\ldots,\G_{M})$ via region intersection is given in Algorithm \ref{alg:prunebyregionintersection}. The main algorithm, IBIP, is a recursive call of the function PRI, where at each time step the set $\G_{k:M} = \PR \left(\G_k \bigoplus \G_{k+1:M}\right)$ is found. The function PRI writes an LP for every vector in $(i_k,\ldots,i_{M}) \in Q_k \times \I(\G_{k+1},\ldots,\G_M)$. Procedure LPINTSCT corresponds to the LP for region intersection described in Equation \ref{eq:regionIntersectionLP}. The function returns true if the regions of the given vectors in the n-tuple intersect. The algorithm selects $(i_k,\ldots,i_{M})$ randomly from set $F$ and tries to find if their support set is intersecting. Note that as there is no objective function, any point $b \in \bigcap_{j=k}^M \sB\sbb{m}{i_m}$ satisfies the linear program. If we start the LP from $b \notin \bigcap_{m=k}^M \sB\sbb{m}{i_m}$, the program finds a corner point of the region $\bigcap_{m=k}^M \sB\sbb{m}{i_m}$. If $\bigcap_{m=k}^M \sB\sbb{m}{i_m} = \emptyset$ then $(i_k,\ldots,i_{M}) \notin \I(\G_{k},\ldots,\G_M)$.
+
+\begin{algorithm}
+	\small
+	\singlespacing
+	\caption{Intersection Based Incremental Pruning} \label{alg:prunebyregionintersection}
+	\begin{algorithmic}[1]
+		\Procedure{IBIP}{$\G_1,\ldots,\G_{M}$}
+		\State $\bar{\G} \gets \bar{\G}_{1:M}$
+		\State $k \gets M$
+		\State $Q \gets Q_k$
+		\While {$k \neq 0$}
+		\State $Q \gets$ PRI $(\{\G_m\}_{m=k}^M,Q)$
+		\State $k \gets k-1$
+		\EndWhile
+		\State\Return $Q$
+		\EndProcedure
+		\Procedure{PRI}{$\{\G_m\}_{m=k}^M, \bar{Q}$}
+		\State $Q \gets \emptyset$
+		\State $F \gets Q_k \times \bar{Q}$				
+		\While {$F \neq \emptyset$}
+		\State $(i_k,\ldots,i_M) \gets \text{any element in}$  $F$
+		\State $F \gets F \setminus \{(i_k,\ldots,i_M)\}$	
+		\If{LPINTSCT $((i_k,\ldots,i_M),\{\G_m\}_{m=k}^M$) == true}
+		\State $Q \gets Q \cup \{(i_k,\ldots,i_M)\}$				
+		\EndIf
+		\EndWhile
+		\State\Return $\bar{\G}_Q$
+		\EndProcedure
+		
+		\Procedure{LPINTSCT}{$(i_k,\ldots,i_M),\{\G_m\}_{m=k}^M$}
+		\State solve the following linear program
+		\Statex \ \ \ \ \ $\text{min} \, 0 \ \ \text{subject to}$
+		\Statex \ \ \ \ \  $b(\bg\sbb{m}{i_m}-\bg\sbb{m}{t_m}) > 0, \quad \forall t_m \in Q_m \setminus \{i_m\}, \,\, k \leq m \leq M$
+		\Statex \ \ \ \ \  {$\sum b(l) = 1, \,\, 1\leq l \leq D $}
+		\Statex \ \ \ \ \ $b \geq \bm{0}$
+		\State if LP is feasible \Return true
+		\State else \Return false
+		\EndProcedure			
+	\end{algorithmic}
+\end{algorithm}
+We can see that there are $N_k \times |\I(\G_{k+1},\ldots,\G_M)| = N_k \times N_{k+1:M}$ LPs needed which is the same for the incremental pruning algorithm. However for each LP, there are approximately $\sum_{m=k}^M N_m$ constraints compared to $N_k \times N_{k+1:M}$ constraints in the incremental pruning algorithm. Note that the LP structure is somehow similar to the Skyline algorithm where all the vectors in $\bigcup_{m=k}^M \G_m $ are written inside the LP as constraints. Moreover, it is possible to decrease the number of vectors inside the LP by using a similar logic to Lark's algorithm. This will be investigated by the following algorithm.
+
+\subsection{Region Based Incremental Pruning}
+\label{sec:restrictedRegionIncrementalPruning}
+
+Feng et al. \cite{feng2005efficient} also propose a method to decrease the number of constraints in each LP to be solved. Recall that Lark's algorithm in Section \ref{sec:Larks} tries to find a belief point $b \in \sB$ at the end of every LP which is used to either delete a vector from the dirty set or add a new vector to the clean set. Instead of the whole belief set, it is possible to define a subset of the belief set $\tilde{\sB}$ and perform a similar operation. This is equivalent to a special case of the operator in Definition \ref{def:Idefinition}, where a single set $\G_i$ is given and $\I(\tilde{\sB};\G_i)$ is performed.
+
+Assume that $M=2$ and $\G = \PR(\G_1 \oplus \G_2)$.  The question is for a fixed $\bg\sbb{2}{i_2} \in \G_2$ which vectors from $\bg\sbb{1}{i_1} \in \G_1$ should be selected such that  $\bg\sbb{1}{i_1} + \bg\sbb{2}{i_2} \in \G$. As discussed in \cite{feng2004region}, the benefit of the region-based pruning algorithm comes from the following fact;
+\begin{equation}
+\I(\G_1,\G_2) = \bigcup_{i_2 \in Q_2} \left\lbrace \I( \sB\sbb{2}{i_2};\G_1) \times \{i_2\} \right\rbrace 
+\end{equation}
+
+Note that, in this case the clean set of vectors is only the set of vectors in $\G_1$ which are dominant over $\sB\sbb{2}{i_2}$. This is equivalent to saying $i_1 \in \I(\sB\sbb{2}{i_2};\G_1)$. Therefore, the vectors in $\G_1$ can be regarded as the dirty set of vectors. For the initialization of the algorithm $F = Q_1$ and $Q = \emptyset$. The algorithm picks a vector $\bm{\gamma}\sbb{1}{k} \in \G_1$ and tries to find a belief point $b \in \sB\sbb{2}{i_2}$ that satisfies $b\bm{\gamma}\sbb{1}{k} > b\bg\sbb{1}{l}, \, \forall l \in Q$. This is equivalent to the following LP;
+\begin{equation}
+\label{eq:restrictedregionLP}
+\begin{aligned}
+&\text{min} \, \delta\\
+&b(\bg\sbb{1}{k}-\bg\sbb{1}{t_1}) + \delta > 0, \quad \forall t_1 \in Q \subset Q_1 \\
+&b(\bg\sbb{2}{i_2}-\bg\sbb{2}{t_2}) > 0, \quad \forall t_2 \in Q_2, \,\, t_2 \neq i_2\\
+&\sum_{l=1}^{D} b(l) = 1 \\
+&b(l)\geq 0, \quad 1 \leq l \leq D
+\end{aligned}
+\end{equation}
+The optimal solution occurs at the belief state $b_{0}$ and the value of the objective function is $\delta_{0}$. We know that $b_0 \in \sB\sbb{2}{i_2}$. If $\delta_{0}$ is less than 0, it means that there is a vector constraint from set $\G_2$ that gives a higher value for $y_2$ at the belief state $b_{0}$ where the optimal solution occurs. The vector index $k' = \argmax_{k \in F} b_{0}\bg\sbb{1}{k}$ is added to the clean set $Q$ and deleted from $F$. If $\delta_{0}$ is greater than or equal to zero, the vector $\bg\sbb{1}{k}$ is dominated by the vectors in the clean set $\G_{1,Q}$ and therefore $k$ is deleted from $F$. The procedure continues until there are no vectors left in $F$. 
+
+Algorithm \ref{alg:restrictedregion} is the restricted region variant of incremental pruning. The main routine is $\I(\sB\sbb{2}{i_2},\G_1)$ where the pruning operation is performed only over the belief subset $\sB\sbb{2}{i_2}$. To cover the whole belief set, we need to perform this operation $\forall i_2 \in Q_2$. Note that the algorithm can be written for any closed belief subset $\tilde{\sB}$, the only constraint is that the borders of $\tilde{\sB}$, should be determined by the linear equations as demonstrated in Equation \ref{eq:restrictedregionLP}.
+
+If we were to find $\I(\G_1,\G_2)$ by using Algorithm \ref{alg:prunebyregionintersection}, the number of LPs to be solved are $N_1 \times N_2$. Same number of LPs are needed in Algorithm \ref{alg:restrictedregion}. However for the former algorithm, each LP would have $N_1 + N_2 + 1$ constraints. The number of constraints inside the LP for the latter varies between $N_1+1$ and $N_1 + N_2 + 1$.
+
+\begin{algorithm}
+	\small
+	\singlespacing
+	\caption{Restricted Region Algorithm} \label{alg:restrictedregion}
+	\begin{algorithmic}[1]
+		\Procedure{$\I$}{$\sB\sbb{2}{i_2};\G_1$}
+		\State $Q \gets \emptyset$
+		\State $F \gets Q_1$				
+		\While {$F \neq \emptyset$}
+		\State $i \gets \text{any element in}$  $F$	
+		\State $(\delta,b) \gets \text{LPRR}(\sB\sbb{2}{i_2},\bg\sbb{1}{k},\G_{1,Q})$
+		\If{$\delta > 0$}
+		\State $\bm{\gamma} \gets \text{BEST}(b,\G_1)$
+		\State $k \gets$ index of $\bm{\gamma}$ in $\G_1$
+		\State $Q \gets Q \cup \{k\}$
+		\State $F \gets F \setminus \{k\}$	
+		\Else
+		\State $F \gets F \setminus \{i\}$		
+		\EndIf			
+		\EndWhile
+		\State\Return $\G_{1,Q}$
+		\EndProcedure
+		
+		\Procedure{LPRR}{$\sB\sbb{2}{i_2},\bg\sbb{1}{k},\G_{1,Q}$}
+		\State solve the following linear program
+		\Statex \ \ \ \ \ variables: $\delta, b$ 
+		\Statex \ \ \ \ \ $\text{min} \, \delta \ \ \text{subject to}$
+		\Statex \ \ \ \ \  $b(\bg\sbb{1}{k}-\bg\sbb{1}{t_1}) + \delta > 0, \quad \forall t_1 \in Q$
+		\Statex \ \ \ \ \  $b(\bg\sbb{2}{i_2}-\bg\sbb{2}{t_2}) > 0, \quad \forall t_2 \in Q_2, \,\, t_2 \neq i_2$
+		\Statex \ \ \ \ \  {$\sum b(l) = 1 $}
+		\Statex \ \ \ \ \ $b \geq \bm{0}$
+		\State\Return ($\delta,b$)
+		\EndProcedure			
+	\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+	\small
+	\singlespacing
+	\caption{Region Based Incremental Pruning} \label{alg:restrictedregionmanysets}
+	\begin{algorithmic}[1]
+		\Procedure{RBIP}{$\G_1,\ldots,\G_{M}$}
+		\State $\bar{\G} \gets \bar{\G}_{1:M}$
+		\State $F \gets Q_M$
+		\State $Q \gets \emptyset$
+		\While {$F \neq \emptyset$}
+		\State $i \gets \text{any element in}$  $F$
+		\State $F \gets F \setminus \{i\}$	
+		\State $Q \gets Q \cup \I( \sB\sbb{M}{i};\G_1,\ldots,\G_{M-1}) \times \{i\}$
+		\EndWhile
+		\State\Return $\bar{\G}_Q$
+		\EndProcedure
+		\Procedure{$\I$}{$\tilde{\sB};\G_1,\ldots,\G_{K}$}
+		\State $Q \gets \emptyset$
+		\State $k \gets K$
+		\While {$k \neq 0$}
+		\If {$k=1$}
+		\State $Q \gets \I(\tilde{\sB};\G_1)$
+		\Else
+		\State $F \gets Q_k$				
+		\While {$F \neq \emptyset$}
+		\State $i \gets \text{any element in}$  $F$	
+		\For {$1 \leq m \leq k$}
+		\State $U \gets \I\left((\tilde{\sB} \cap \sB\sbb{k}{i});\G_m \right)$
+		\State $\bar{\G}_m =  \G_{m,U}$
+		\EndFor
+		\State $Q \gets \I\left( \tilde{\sB} \cap \sB\sbb{k}{i};\bar{\G}_1,\ldots,\bar{\G}_{k-1} \right) \times \{i\}$			
+		\EndWhile
+		\EndIf
+		\State $k \gets k-1$
+		\EndWhile			
+		\State\Return $Q$
+		\EndProcedure			
+	\end{algorithmic}
+\end{algorithm} 
+
+What happens when $M>2$? Feng et al. describe a recursive structure by using the following fact.
+\begin{align}
+\label{eq:Irecursive}
+\I(\G_1,\ldots,\G_M) 
+&= \bigcup_{i_M} \left\lbrace \I(\sB\sbb{M}{i_M};\G_1,\ldots,\G_{M-1}) \times i_M   \right\rbrace \\ 
+&= \bigcup_{(i_k,\ldots,i_{M})} \left\lbrace \I\left( \bigcap_{m=k}^{M} \sB\sbb{m}{i_m};\G_1,\ldots,\G_{k-1}\right) \times (i_k,\ldots,i_{M})  \right\rbrace, \,\, 1 \leq k \leq M
+\end{align}
+For any selected $(i_k,\ldots,i_{M})$ if $\bigcap_{m=k}^{M} \sB\sbb{m}{i_m} = \emptyset$, there is no need to continue with this operation. Here the proposition of Lemma \ref{lem:Irecursive} is being used where $\tilde{\sB} = \sB\sbb{M}{i_M}$. However in Algorithm \ref{alg:restrictedregionmanysets}, Equation \ref{eq:Irecursive} is not used directly. Assume that we want to find $\I(\sB\sbb{M}{i_M};\G_1,\ldots,\G_{M-1})$. We can write the following equation;
+$$\exists (i_1,i_2,\ldots,i_{M-1}) \in \I(\sB\sbb{M}{i_M};\G_1,\ldots,\G_{M-1}) \iff i_m \in \I(\sB\sbb{M}{i_M};\G_j) \,\, \forall 1\leq m \leq M-1$$
+Therefore, if we want to perform the cross-sum operation in the belief subset $\sB\sbb{M}{i_M}$, we can first perform $\I(\sB\sbb{M}{i_M};\G_m)$ for each set $m$ independently. Assume that the pruned set at the end of this operation is shown by $\tilde{\G}_j$. Then, $$\I(\sB\sbb{M}{i_M};\tilde{\G}_1,\ldots,\tilde{\G}_{M-1}) = \I(\sB\sbb{M}{i_M};\G_1,\ldots,\G_{M-1})$$ 
+The advantage of this step is apparent when we think of the future steps of the algorithm. For instance, at the final step of the algorithm we need to calculate $\I(\bigcap_{m=2}^{M} \sB\sbb{m}{i_m};\tilde{\G}_1) = \I(\bigcap_{m=2}^{M} \sB\sbb{m}{i_m};\G_1)$. As $|\tilde{\G}_1|<|\G_1|$, it will be easier to calculate the former case. The number of constraints inside boths LPs is the same and would be much smaller than $\sum_{m=k}^M N_m$, which is the result for restricted region case shown in Algorithm \ref{alg:restrictedregion}.  
+
+\subsection{Witness Algorithm}
+\label{sec:witnessalgorithm}
+
+\begin{algorithm}
+	\small
+	\singlespacing
+	\caption{Witness Algorithm} \label{alg:witness}
+	\begin{algorithmic}[1]
+		\Procedure{WITNESS}{$\G_1,\ldots,\G_{M}$}
+		\State $\bar{\G} \gets \bar{\G}_{1:M}$
+		\State $b \gets \text{any belief state in}$  $\sB$
+		\State $\bgi \gets \text{BEST}(b,\bar{\Gamma})$
+		\State $(i_1,i_2,\ldots,i_M) \gets$ index of $\bg$ in $\bar{\Gamma}$
+		\State $Q \gets \{(i_1,i_2,\ldots,i_M)\}$
+		\State $F \gets$ $\set{IN}(\bg)$
+		\While {$F \neq \emptyset$}
+		\State $(i_1,i_2,\ldots,i_M) \gets \text{any element in}$  $F$
+		\State $\bg \gets$ $(i_1,i_2,\ldots,i_M)$th vector  in $\bar{\Gamma}$
+		\State $F \gets F \setminus \{(i_1,i_2,\ldots,i_M)\}$
+		\State $(\delta,b) \gets \text{FNDBLF}(\bg,\bar{\G}_Q)$
+		\If{$\delta < 0$}
+		\State $F \gets F \cup \{(i_1,i_2,\ldots,i_M)\}$
+		\State $\bg \gets \text{BEST}(b,\bar{\Gamma})$
+		\State $(i_1,i_2,\ldots,i_M) \gets$ index of $\bg$ in $\bar{\Gamma}$
+		\State $F \gets$ $F \cup \set{IN}(\bg)$
+		\State $Q \gets Q \cup \{(i_1,i_2,\ldots,i_M)\}$		
+		\EndIf	
+		\EndWhile
+		\State\Return $\bar{\G}_Q$
+		\EndProcedure
+	\end{algorithmic}			
+\end{algorithm}
+
+The witness algorithm is proposed by Cassandra et al. \cite{cassandra1994acting}. Recall that most of the algorithms choose the vectors from the dirty set with no particular order. The main motivation of the witness algorithm is to choose the vectors that are `close' to the vectors in the clean set. After selecting any vector $\bg_i = \sum_{m=1}^M \bg\sbb{m}{i_m}$, the following set is formed.  
+
+\begin{definition}
+	\label{def:neighboringVector}
+	The neighboring vectors of a vector  $\bg_i = \sum_{m=1}^M \bg\sbb{m}{i_m}$ are defined as follows;
+	\begin{align}
+	\set{N}(\bg_i) = \left\lbrace \sum_{m \neq k} \bg\sbb{m}{i_m} + \bg\sbb{k}{t}, \,\, \forall t \in Q_k \setminus \{i_k\}, \,\,  1 \leq k \leq M   \right\rbrace 
+	\end{align}
+	The indices of vectors in set $\set{N}(\bg_i)$ will be denoted by $\set{IN}(\bg_i)$
+\end{definition}
+Definition \ref{def:neighboringVector} gives the neighboring vectors of a vector $\bg_i$. A neighbor is any vector that differs by a single term in the summation over the observation set. The vectors in $\set{N}(\bg_i)$ does not necessarily share a witness point with vector $\bg_i$, but the set $\set{N}(\bg_i)$ is useful due to the following theorem given in Cassandra et al.  \cite{cassandra1994acting}.
+\begin{theorem}
+	\label{thm:neighbourThm}
+	Take any vector $\bg_i \in \Gamma$. Define the set $\set{N}(\bg_i)$. Then the following equation holds for all $b \in \sB$;
+	\begin{align}
+	\bg_i \neq w(b,\Gamma) \iff \bg_i \neq w(b,\set{N}(\bg_i) \cup \bg_i)
+	\end{align}
+	where the definition of $w(b,\Gamma)$ is given in Definition \ref{def:witnessedVector}.
+\end{theorem}
+
+\begin{proof}
+	$(\Rightarrow:)$ We know that $\exists \bg_k \in \Gamma$ such that $b\bg_k > b\bg_i$. We can write $\bg_k = \sum_{m=1}^M \bg\sbb{m}{k_m}$. As $b\bg_k  > b\bg_i$, $\exists j$ such that $b\bg\sbb{j}{k_{j}} > b\bg\sbb{j}{i_{j}}$. Form $\btg = \sum_{m \neq j} \bg\sbb{m}{i_m} + \bg\sbb{j}{k_{j}}$. Then, $b\btg > b\bg_i$ and $\btg \in \set{N}(\bg_i)$.
+	
+	$(\Leftarrow:)$ Note that $\exists \btg \in \set{N}(\bg_i)$ such that $b\btg > b\bg_i$. We know that $\btg  \in \bar{\G}_{1:M}$. Then $b \cdot w(b,\bar{\G}_{1:M}) \geq b\btg > b\bg_i$. Therefore $b \notin R(\bg_i,\bar{\G}_{1:M}) = R(\bg_i,\Gamma)$
+\end{proof}
+Theorem \ref{thm:neighbourThm} says that if there is a belief state $b$ where $b\bg_j > b\bg_i$ and $\bg_i,\bg_j \in \Gamma$, then a vector from $\set{N}(\bg_i)$ is better than vector $\bg_i$ at this belief point $b$. Neighbors of a vector can show if a vector is dominated, therefore checking for domination of vectors from the same neighborhood is a faster way to delete the dirty vectors from this neighborhood.  Algorithm \ref{alg:witness} shows how this idea is used for the selection of the dirty vectors. The main routine of the algorithm is quite similar to the Lark's routine as the selected vector is only compared to the vectors in the clean set. But for the selection of dirty vectors, priority is given to the neighbors of the clean vectors. Yet there is no guarantee for the solution of FNDBLF$(\bg,\bar{\G}_Q)$. If the solution is at another part of the belief set, these vectors are also added to the dirty set, causing a fast increase. If a great percentage of the vectors are added to the set $F$ at the initial steps of the algorithm, the information about the region intersection due to the cross-sum operation would not be used efficiently. To see that this algorithm is complete, the reader can refer to \cite{cassandra1998exact}.
+
+\subsection{Some Other Exact Value Iteration Algorithms}
+There are a number of algorithms which is used for the exact value iteration. Sondik's One Pass Algorithm starts with a random belief point and the corresponding dominant vector. It then finds the set of vectors that would constrain the support set of this dominant vector, yet it was shown that the algorithm can be conservative when finding the support set of a particular vector \cite{Borera2010}. Cheng's Linear Support algorithm \cite{Littman1995d} starts from an arbitrary belief point and finds the dominant vector at this point. Unlike Sondik's One Pass algorithm, it does not add the constraints from start but at each step narrows down the support set of the dominant vector until the actual support set of the vector is found. These algorithms do not directly aim the cross-sum operation, therefore they will not be explained in this thesis, but is mentioned here for the sake of completeness.
+
+\section{Using the Vector Pruning Framework for the Cross-Sum Operation}
+\label{sec:crossSumNew}
+
+It is possible to modify the mathematical preliminaries of the vector pruning problem discussed in Section \ref{sec:PrelimforFC} for the cross-sum operation. As all vectors are written as constraints in Equation \ref{eq:regionIntersectionLP} of the region intersection algorithm, we can relate it to Equation \ref{eq:SkylineLP} of the skyline algorithm. Similar to the LP given in Equation \ref{eq:SkylineLP}, every hyperplane equation is written on its own. For this, variable $y_m \geq b\bg\sbb{m}{i_m}, \,\, \forall i_m \in Q_m, \,\, 1\leq m\leq M$ is defined. 
+
+\begin{equation}
+\label{eq:SkylineLP1CS}
+\begin{aligned}
+&\text{min} \, \delta \\
+& b\bg\sbb{m}{t_m} -y_m + x\sbb{m}{t_m}  = 0, \,  \quad \forall t_m \in Q_m, \,\, 1\leq m\leq M\\
+& \sum_{l=1}^{D} b(l) = 1 \\
+& b(l) \geq 0, \quad \forall l \in \{1,\ldots,D\}\\
+&x\sbb{m}{t_m}\geq 0, \quad \forall t_m \in Q_m, \,\, 1\leq m\leq M\\
+&y_m \geq 0, \quad 1\leq m\leq M
+\end{aligned}
+\end{equation}
+
+In Equation \ref{eq:SkylineLP1CS}, $\delta$ is a function that can be defined differently in different settings. Finding a belief state for $\bg_i = \sum_{m=1}^M \bg\sbb{m}{i_m}$, means selecting $\delta = \sum_{m=1}^M x\sbb{m}{i_m}$. This is a similar LP to Equation \ref{eq:regionIntersectionLP}. In Equation \ref{eq:regionIntersectionLP}, the optimization for the vector $\bg_i = \sum_{m=1}^M \bg\sbb{m}{i_m}$ is hidden in the constraints. The constraints of Equation \ref{eq:regionIntersectionLP} are written in such a way that for any feasible solution, $x\sbb{m}{i_m} = 0, \,\, 1 \leq m \leq M$. As finding any of the feasible solutions is enough, $\delta = 0$.
+
+Before discussing further the selection criterion of $\delta$, first we want to write Equation $\ref{eq:SkylineLP1CS}$ in matrix notation. We will first assume $M=2$, but later show that a similar approach is valid for $M>2$. Defining,
+$\mathbf{H_m} =\begin{bmatrix}
+\bm{\gamma}\sbb{m}{1} & \bm{\gamma}\sbb{m}{2} & \ldots & \bm{\gamma}\sbb{m}{N_m}
+\end{bmatrix}^{T}$, $\mathbf{x_m} =\begin{bmatrix}
+x\sbb{m}{1} & x\sbb{m}{2} & \ldots & x\sbb{m}{N_m}
+\end{bmatrix}^{T}$, $\mathbf{x} = \begin{bmatrix} \mathbf{x_1}^{T} \mathbf{x_2}^{T} \end{bmatrix}^{T}$, $\mathbf{y} = \begin{bmatrix} y_1 \,\, y_2 \end{bmatrix}^{T}$ Equation \ref{eq:SkylineLP1CS} is written in matrix form;
+\begin{align}
+\label{eq:SkylineLP1CSMF}
+&\min{z = \vec{c}\vec{x}} \nonumber \\
+&\begin{bmatrix}
+\mathbf{H_1}  & -\vec{e} & 0 & \mathbf{I} & 0\\
+\mathbf{H_2}  & 0 & -\vec{e} & 0 & \mathbf{I}\\
+\vec{e}^{T} & 0 & 0 & 0 & 0
+\end{bmatrix} 
+\begin{bmatrix}
+b^{T} \\
+y_1 \\
+y_2 \\
+\mathbf{x_1} \\
+\mathbf{x_2}
+\end{bmatrix}
+= \begin{bmatrix}
+\boldsymbol{0} \\
+1
+\end{bmatrix}
+\end{align}
+where $\boldsymbol{0}$ is the zero vector, $\mathbf{e} = [1 \ldots 1]^{T}$, and $\mathbf{I}$ is the identity matrix of relevant sizes. The selection of $\vec{c}$ depends on our purpose which is represented by $\delta$ in Equation \ref{eq:SkylineLP1CS}. Note that, there are a total of $D+\sum_{m=1}^2 N_m+2$ variables in the simplex tableau; $D$ coordinate variables $b$, 2 variables $y_m$ and $\sum_{m=1}^2 N_m$ slack variables $x\sbb{m}{l}$.
+\begin{definition}
+	\label{def:activeVecCS}
+	At any point of the simplex iterations, the active vectors from the set $\G_m$ are shown with $\Gamma_{m,A}$ where $D_m:=|\Gamma_{m,A}|$. Moreover, $\Gamma_{A} = \bigcup_m \Gamma_{m,A}$.
+\end{definition}
+Without loss of generality, at any point of the simplex iterations, assume that $\Gamma_{m,A} = \{\bm{\gamma}_{m,j}\}_{j=1}^{D_m}$. Similar to Chapter \ref{chapter:FrameworkForPruning}, we will assume vectors inside $\Gamma_{m,A}$ are linearly independent to avoid degenerate solutions. Furthermore, any of the $D$ vectors from the set $\Gamma_{A}$ are also assumed to be independent. We will partition each matrix $\mathbf{H_m}$ into $\mathbf{H_{m,A}} =\begin{bmatrix}
+\bm{\gamma}_{m,1} & \bm{\gamma}_{m,2} & \ldots & \bm{\gamma}_{m,D_m}
+\end{bmatrix}^{T}$ and $\mathbf{H_{m,N}} =\begin{bmatrix}
+\bm{\gamma}_{m,D_m+1} & \bm{\gamma}_{m,D_m+2} & \ldots & \bm{\gamma}_{m,N_m}
+\end{bmatrix}^{T}$. We obtain the following simplex tableau that includes all of the constraints as well as the right hand side of the equations as the last column. The final row represents the objective function of the optimization where $\vec{c} = [\vec{c_{1,A}} \,\, \vec{c_{1,N}} \,\, \vec{c_{2,A}} \,\, \vec{c_{2,N}}]$. 
+
+\begin{align}
+\label{eq:simplexBeforeCS}
+\left[
+\begin{array}{cccccccc}
+b & y_1 & y_2 & \vec{x_{1,A}} & \vec{x_{1,N}} & \vec{x_{2,A}} & \vec{x_{2,N}} & z\\
+\cline{1-8}
+\mathbf{H_{1,A}}  & -\vec{e} & 0 & \mathbf{I} & 0 & 0 & 0 & 0\\
+\mathbf{H_{1,N}}  & -\vec{e} & 0 & 0 & \mathbf{I} & 0 & 0 & 0\\
+\mathbf{H_{2,A}}  & 0 & -\vec{e} & 0 & 0& \mathbf{I} & 0 & 0\\
+\mathbf{H_{2,N}}  & 0 & -\vec{e} & 0 & 0 & 0 & \mathbf{I} & 0\\
+\vec{e}^{T} & 0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+\cline{1-8} 
+0 & 0 & 0 & \vec{c_{1,A}} & \vec{c_{1,N}} & \vec{c_{2,A}} & \vec{c_{2,N}} & 0
+\end{array}
+\right] 
+\nonumber \\
+\equiv \\
+\left[
+\begin{array}{cccccccc}
+b & y_1 & y_2  & \vec{x_{1,N}} & \vec{x_{2,N}} & \vec{x_{1,A}} & \vec{x_{2,A}} & z\\
+\cline{1-8}
+\mathbf{H_{1,A}}  & -\vec{e} & 0 & 0 & 0 & \mathbf{I} & 0 & 0\\
+\mathbf{H_{2,A}}  & 0 & -\vec{e} & 0 & 0& 0 & \mathbf{I} & 0\\
+\vec{e}^{T} & 0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+\mathbf{H_{1,N}}  & -\vec{e} & 0 & \mathbf{I} & 0 & 0 & 0 & 0\\
+\mathbf{H_{2,N}}  & 0 & -\vec{e} & 0 & \mathbf{I} & 0 & 0 & 0\\
+\cline{1-8} 
+0 & 0 & 0 & \vec{c_{1,N}} & \vec{c_{2,N}} & \vec{c_{1,A}} & \vec{c_{2,A}} & 0
+\end{array}
+\right] \nonumber
+\end{align}
+The second matrix in Equation \ref{eq:simplexBeforeCS} is obtained by elementary row and column operations. The sizes of the identity matrices are not same as well as the sizes of the zero matrices, but each can be found from the structure of the matrix. Discarding the objective function, LP multiplies the second matrix of Equation \ref{eq:simplexBeforeCS} by the inverse of the following part of it.
+\begin{equation}
+\label{eq:SmatrixCS}
+\vec{S} = 
+\begin{bmatrix}
+\mathbf{S_{A}}  &  0 \\
+\mathbf{S_{N}}  &  \mathbf{I}
+\end{bmatrix}
+\end{equation}
+where $\vec{S_{A}} = 
+\begin{bmatrix}
+\mathbf{H_{1,A}}  & -\vec{e} & 0\\
+\mathbf{H_{2,A}}  & 0 & -\vec{e}\\ 
+\vec{e}^{T} & 0 & 0
+\end{bmatrix}$ and $\vec{S_{N}} = 
+\begin{bmatrix}
+\mathbf{H_{1,N}}  & -\vec{e} & 0 \\
+\mathbf{H_{2,N}}  & 0 & -\vec{e}
+\end{bmatrix}$. 
+
+Note that $\vec{S}$ is invertible if $\vec{S_{A}}$ is invertible. The column rank of matrix $\vec{S_{A}}$ is $D+2$ which should be equal to its row rank. Therefore, it is possible to satisfy at most $D+1$ of the $y_m \geq b\bg\sbb{m}{j}, \,\, \forall j \in Q_m, \,\, 1\leq m\leq 2$ type of constraints to be active (discarding degeneracies). In other words, $|\Gamma_{A}| = \sum_{m=1}^2 D_m = D+1$.  
+
+\begin{lemma}
+	\label{lem:invertGammaACS}
+	Take $\Gamma_{i,A}, \,\, 1 \leq i \leq2$. Assume that the set of equations
+	\begin{align*} 
+	\vec{S_{A}}
+	\begin{bmatrix}
+	b^{T} \\
+	y_1 \\
+	y_2
+	\end{bmatrix}
+	= \begin{bmatrix}
+	\boldsymbol{0} \\
+	\boldsymbol{0} \\
+	1
+	\end{bmatrix}
+	\end{align*}	
+	has a solution $[b_{A} \,\, y_{1,A} \,\, y_{2,A}]^{T}$. Then,  $\vec{S_{A}}$ is invertible.
+\end{lemma}
+
+\begin{proof}
+	%As vectors in each $\vec{H_{i,A}}$ are selected by simplex iterations, we can safely assume that any $D$ of these vectors are linearly independent. 
+	To use the results of Lemma \ref{lem:invertGammaA}, define $\vec{H_{A}} = 
+	\begin{bmatrix}
+	\vec{H_{1,A}}  & -\vec{e} \\
+	\mathbf{H_{2,A}}  & 0
+	\end{bmatrix}$. 
+	Note that $\vec{H_{A}}$ is a square matrix and the selection of the vectors in $\mathbf{H_{m,A}}, \,\, m \in \{1,2\}$ is determined by the linear programming iterations. Therefore, we can safely assume that this matrix is invertible. Then taking $\vec{h} = \mathbf{H_{A}}^{-1}\vec{e}$ and multiplying both sides of the equation in the lemma by the row vector $[\vec{h} \,\, -1]$ from left we can see that the last row of $\vec{S_{A}}$ is linearly independent to the other rows and therefore, $\vec{S_{A}}$ is invertible.	
+\end{proof}
+
+Using Lemma \ref{lem:invertGammaACS}, we can write the simplex tableau as follows;
+\begin{equation} 
+\begin{bmatrix}
+\mathbf{S_{A}}  & 0 & \mathbf{I} \\
+\mathbf{S_{N}}  & \mathbf{I} & 0 \\
+\cline{1-3}
+0 & \vec{c_{N}} &  \vec{c_{A,0}}
+\end{bmatrix}  \sim 
+\begin{bmatrix}
+\mathbf{I} & 0 & \mathbf{S_{A}}^{-1} \\
+0 & \mathbf{I} & -\mathbf{S_{N}}\mathbf{S_{A}}^{-1}\\
+\cline{1-3}
+0 & \vec{c_{N}} & \vec{c_{A,0}}
+\end{bmatrix} = \mathbf{P}
+\label{eq:simplexAfterCS}
+\end{equation}
+where $\vec{c_{N}} = [\vec{c_{1,N}} \,\, \vec{c_{2,N}}]$, $\vec{c_{A}} = [\vec{c_{1,A}} \,\, \vec{c_{2,A}}]$ and $\vec{c_{A,0}} = [\vec{c_{A}} \,\, 0]$. The final zero of the row vector $\vec{c_{A,0}}$ stands for the right hand side of the simplex tableau. We finally define $\vec{c} = [\vec{c_{N}} \,\, \vec{c_{A}}]$ which shows the coefficient vector of the objective function. 
+
+Up to this point, we have not discussed the selection of the objective function $z = \vec{c}\vec{x}$ in Equation \ref{eq:SkylineLP1CSMF}. Before the formal presentation the selection procedure is explained with an example. Assume that $D=2$ and we have two set of vectors $\G_1 = \{[4 \,\, 0]^{T},[0 \,\, 4]^{T}\}$ and $\G_2 = \{[1 \,\, 0]^{T},[0.1 \,\, 0.3]^{T}\}$. We want to calculate $\G_{1:2}$. Table \ref{table:checkAllCS} shows the simplex tableau written by using Equation \ref{eq:SkylineLP1CSMF}. Our aim is to find if $\bg_{1,1} + \bg_{2,1}$ is a non-dominated vector. Therefore the objective function is written as min $x_{1,1} + x_{2,1}$. Table \ref{table:checkAllCS} shows the simplex iteration where $\G_A = \{\bg_{1,1},\bg_{1,2},\bg_{2,1}\}$. The solution occurs at the intersection point of the hyperplanes formed by vectors $\bg_{1,1}$ and $\bg_{1,2}$. The hyperplane equation formed by $\bg_{2,1}$ is used for determining the value of $y_2$. As the selected $\mathbf{S_{A}}$ matrix is invertible and both $\bg_{1,1}$ and $\bg_{2,1}$ are active vectors in this solution, the requirement to minimize $x_{1,1} + x_{2,1}$ is satisfied at point $b = [0.5 \,\, 0.5]$ as $x_{1,1} + x_{2,1} = 0$. Note that, this point is a witness point for all vectors $\bg \in \bigoplus_m \G_{m,A}$. That means vector $\bg_{1,2} + \bg_{2,1}$ is also active as $x_{1,2} = 0$ for our case.
+
+\begin{table}
+	\small
+	\caption{The solution for $\bg_{1,1} + \bg_{2,1} \in \G_1 \oplus \G_2$ by region intersection, $D = 2$}
+	\label{table:checkAllCS}
+	
+	\centering
+	\begin{tabularx}{0.9\textwidth}{X|XXXXXXXX|X}
+		& $b(1)$  	& $b(2)$  & $y_1$  	  & $y_2$   & $x_{1,1}$ & $x_{1,2}$ & $x_{2,1}$ & $x_{2,2}$ & RHS 	\\ \cline{1-10}
+		$\bg_{1,1}$ & 4         & 0    	  & -1   	  & 0   	& 1       	& 0       	& 0       	& 0 		& 0 	\\
+		$\bg_{1,2}$ & 0         & 4   	  & -1        & 0   	& 0       	& 1       	& 0       	& 0 		& 0 	\\
+		$\bg_{2,1}$ & 1         & 0  	  & 0   	  & -1   	& 0       	& 0       	& 1       	& 0 		& 0 	\\
+		$\bg_{2,2}$ & 0.1     	&0.3   	  & 0   	  & -1   	& 0  		& 0       	& 0  		& 1 		& 0		\\ 
+		SC 			& 1         & 1    	  & 0         & 0   	& 0     	& 0       	& 0       	& 0 		& 1 	\\ \cline{1-10}
+		$z$         & 0         & 0  	  & 0         & 0       & 1      	& 0       	& 1 		& 0 & 0
+	\end{tabularx}
+	
+	\centering
+	$\Big\Downarrow$
+	
+	\begin{tabularx}{0.9\textwidth}{X|XXXXXXXX|X}
+		& $b(1)$  	& $b(2)$  & $y_1$  	  & $y_2$   & $x_{2,2}$ & $x_{1,1}$ & $x_{1,2}$ & $x_{2,1}$ & RHS 	\\ \cline{1-10}
+		$\bg_{1,1}$ & 4         & 0    	  & -1   	  & 0   	& 0       	& 1       	& 0       	& 0 		& 0 	\\
+		$\bg_{1,2}$ & 0         & 4   	  & -1        & 0   	& 0       	& 0       	& 1       	& 0 		& 0 	\\
+		$\bg_{2,1}$ & 1         & 0  	  & 0   	  & -1   	& 0       	& 0       	& 0       	& 1 		& 0 	\\
+		SC 			& 1         & 1    	  & 0         & 0   	& 0     	& 0       	& 0       	& 0 		& 1 	\\
+		$\bg_{2,2}$ & 0.1     	&0.3   	  & 0   	  & -1   	& 1  		& 0       	& 0  		& 0 		& 0		\\ \cline{1-10}
+		$z$         & 0         & 0  	  & 0         & 0       & 0      	& 1       	& 0  		& 1 & 0
+	\end{tabularx}
+	
+	\centering
+	$\Big\Downarrow$
+	
+	\centering	
+	\begin{tabularx}{0.9\textwidth}{X|XXXXXXXX|X}
+		& $b(1)$  	& $b(2)$  & $y_1$  	& $y_2$   & $x_{2,2}$ 	& $x_{1,1}$ & $x_{1,2}$ & $x_{2,1}$ & RHS 	\\ \cline{1-10}
+		$\bg_{1,1}$ & 1         & 0    	  & 0  	  	& 0   	  & 0       	& 1/8  	& -1/8 	& 0  		& 0.5 	\\
+		$\bg_{1,2}$ & 0         & 1   	  & 0       & 0       & 0       	& -1/8 	& 1/8  	& 0  		& 0.5 	\\
+		$\bg_{2,1}$ & 0         & 0  	  & 1   	& 0  	  & 0       	& -0.5       	& -0.5       	& 0 		& 2	\\
+		SC 			& 0         & 0   	  & 0       & 1   	  & 0     		& 1/8   	&-1/8    	& -1 		&0.5  	\\
+		$\bg_{2,2}$ & 0     	& 0  	  & 0   	& 0   	  & 1  			& 0.15   	& -0.15    &  -1		&0.3 	\\ \cline{1-10}
+		$z$         & 0         & 0  	  & 0       & 0       & 0      		& 1       	& 0  		& 1 & 0
+	\end{tabularx}
+\end{table}
+
+After reaching the solution $b = [0.5 \,\, 0.5]$ for $\bg_{1,1} + \bg_{2,1}$ at Table \ref{table:checkAllCS}, we check the set of dirty vectors and see that the dirty set contains the vectors $\bg_{1,i_1} + \bg_{2,2}, \,\, i_1 \in \{1,2\}$. Note that these two vectors are neighbors of the active vectors at $b = [0.5 \,\, 0.5]$. For both of these cases, we need to set $c_{2,2} = 1$. For the moment, assume that we have not decided on the values of $c_{1,1}$ and $c_{1,2}$ as shown in Table \ref{table:checkAllCSNS}. We know that there is a region where $x_{2,2} = 0$ because $\G_2$ is a minimal set. Therefore, when the objective function is set to min $x_{2,2}$, that is, when $c_{1,1}$ and $c_{1,2}$ are both zero, there must be at least one negative coefficient in the objective function. It can be seen from the first part of Table \ref{table:checkAllCSNS} that the coefficient of $x_{1,1}$ is less than zero.  From the second simplex tableau in Table \ref{table:checkAllCSNS}, we can see that $x_{1,i_1}, \,\, i_1 \in \{1,2\}$ are the slack variables of the active constraints. Therefore, having them in the objective function only affects the values of $c_{1,i_1}, \,\, i_1 \in \{1,2\}$.   
+
+\begin{table}[h]
+	\small
+	\caption{New search at $b = [0.5 \,\, 0.5]$ for $\bg_{1,i_1} + \bg_{2,2}$ by region intersection, $D = 2$}
+	\label{table:checkAllCSNS}
+	
+	\centering	
+	\begin{tabularx}{0.9\textwidth}{X|XXXXXXXX|X}
+		& $b(1)$  	& $b(2)$  & $y_1$  	& $y_2$   & $x_{2,2}$ 	& $x_{1,1}$ & $x_{1,2}$ & $x_{2,1}$ & RHS 	\\ \cline{1-10}
+		$\bg_{1,1}$ & 1         & 0    	  & 0  	  	& 0   	  & 0       	& 1/8  	& -1/8 	& 0  		& 0.5 	\\
+		$\bg_{1,2}$ & 0         & 1   	  & 0       & 0       & 0       	& -1/8 	& 1/8  	& 0  		& 0.5 	\\
+		$\bg_{2,1}$ & 0         & 0  	  & 1   	& 0  	  & 0       	& -0.5       	& -0.5       	& 0 		& 2	\\
+		SC 			& 0         & 0   	  & 0       & 1   	  & 0     		& 1/8   	&-1/8    	& -1 		&0.5  	\\
+		$\bg_{2,2}$ & 0     	& 0  	  & 0   	& 0   	  & 1  			& 0.15   	& -0.15    &  -1		&0.3 	\\ \cline{1-10}
+		$z$         & 0         & 0  	  & 0       & 0       & 1      		& $c_{1,1}$   & $c_{1,2}$  & 0 & 0
+	\end{tabularx}
+	
+	\centering
+	$\Big\Downarrow$
+	
+	\centering	
+	\begin{tabularx}{0.9\textwidth}{X|XXXXXXXX|X}
+		& $b(1)$  	& $b(2)$  & $y_1$  	& $y_2$   & $x_{2,2}$ 	& $x_{1,1}$ & $x_{1,2}$ & $x_{2,1}$ & RHS 	\\ \cline{1-10}
+		$\bg_{1,1}$ & 1         & 0    	  & 0  	  	& 0   	  & 0       	& 1/8  	& -1/8 	& 0  		& 0.5 	\\
+		$\bg_{1,2}$ & 0         & 1   	  & 0       & 0       & 0       	& -1/8 	& 1/8  	& 0  		& 0.5 	\\
+		$\bg_{2,1}$ & 0         & 0  	  & 1   	& 0  	  & 0       	& -0.5       	& -0.5       	& 0 		& 2	\\
+		SC 			& 0         & 0   	  & 0       & 1   	  & 0     		& 1/8   	& -1/8    	& -1 		&0.5  	\\
+		$\bg_{2,2}$ & 0     	& 0  	  & 0   	& 0   	  & 1  			& 0.15   	& -0.15    &  -1		&0.3 	\\ \cline{1-10}
+		$z$         & 0         & 0  	  & 0       & 0       & 0      		& $c_{1,1}-0.15$       	& $c_{1,2}+0.15$  		& 1 & -0.3
+	\end{tabularx}
+\end{table}
+
+Now we can decide on the values of $c_{1,1}$ and $c_{1,2}$. When $c_{1,1} = 1$, we are searching for the vector $\bg_{1,1} + \bg_{2,2}$. From the second part of Table \ref{table:checkAllCSNS}, we can see that the optimization ends when $c_{1,1} = 1$. Therefore, we can eliminate the vector $\bg_{1,1} + \bg_{2,2}$. So by only checking the coefficients of $b\bm{\gamma}_{2,2} - y_{2} + x_{2,2} = 0$, we were able to make a decision about the neighboring vectors of the active vectors that contain $\bm{\gamma}_{2,2}$. 
+
+\begin{table}[h]
+	\small
+	\caption{Searching a solution for $\bg_{1,1} + \bg_{2,2}$ by fixing $x_{1,1} = 0$, $D = 2$}
+	\label{table:checkAllCSFixgamma22}
+	
+	\centering	
+	\begin{tabularx}{0.9\textwidth}{X|XXXXXXXX|X}
+		& $b(1)$  	& $b(2)$  & $y_1$  	& $y_2$   & $x_{2,2}$ & $x_{1,1}$ 	& $x_{1,2}$ & $x_{2,1}$ & RHS 	\\ \cline{1-10}
+		$\bg_{1,1}$ & 1         & 0    	  & 0  	  	& 0   	  & 0       	& 1/8  	& -1/8 	& 0  		& 0.5 	\\
+		$\bg_{1,2}$ & 0         & 1   	  & 0       & 0       & 0       	& -1/8 	& 1/8  	& 0  		& 0.5 	\\
+		$\bg_{2,1}$ & 0         & 0  	  & 1   	& 0  	  & 0       	& -0.5       	& -0.5       	& 0 		& 2	\\
+		SC 			& 0         & 0   	  & 0       & 1   	  & 0     		& 1/8   	&-1/8    	& -1 		&0.5  	\\
+		$\bg_{2,2}$ & 0     	& 0  	  & 0   	& 0   	  & 1  			& 0.15   	& -0.15    &  -1		&0.3 	\\ \cline{1-10}
+		$z$         & 0         & 0  	  & 0       & 0       & 1      		& $c_{1,1}$   & 0  		& 0 & 0
+	\end{tabularx}
+	
+	\centering
+	$\Big\Downarrow$
+	
+	\centering	
+	\begin{tabularx}{0.9\textwidth}{X|XXXXXXX|X}
+		& $b(1)$  	& $b(2)$  & $y_1$  	& $y_2$   & $x_{2,2}$ 	& $x_{1,2}$ & $x_{2,1}$ & RHS 	\\ \cline{1-9}
+		$\bg_{1,1}$ & 1         & 0    	  & 0  	  	& 0   	  & 0       	& -1/8 	& 0  		& 0.5 	\\
+		$\bg_{1,2}$ & 0         & 1   	  & 0       & 0       & 0       	& 1/8  	& 0  		& 0.5 	\\
+		$\bg_{2,1}$ & 0         & 0  	  & 1   	& 0  	  & 0       	& -0.5       	& 0 		& 2	\\
+		SC 			& 0         & 0   	  & 0       & 1   	  & 0     		& -1/8    	& -1 		&0.5  	\\
+		$\bg_{2,2}$ & 0     	& 0  	  & 0   	& 0   	  & 1  			& -0.15    &  -1		&0.3 	\\ \cline{1-9}
+		$z$         & 0         & 0  	  & 0       & 0       & 0      		& 0.15  		& 0 & -0.3
+	\end{tabularx}
+\end{table}
+
+For Table \ref{table:checkAllCSNS}, taking $c_{1,1} = 1$ was enough to end the optimization for the vector $\bg_{1,1} + \bg_{2,2}$ as $c_{1,1} - 0.15 = 0.85>0$. However this depends on the coefficients of the non-basic variables of the constraint $b\bm{\gamma}_{2,2} - y_{2} + x_{2,2} = 0$. Now, we will approach the problem in a different way. Recall that $\bg_{1,1}$ is an active vector in the last simplex tableau of Table \ref{table:checkAllCSNS} and our aim is to find a witness point for $\bg_{1,1} + \bg_{2,2}$. This means to find a solution where $x_{1,1} + x_{2,2} = 0$. Note that it is also possible to reach the same solution if we were to take $c_{1,1}x_{1,1} + x_{2,2} = 0$ where $c_{1,1} \gg 1$. Then take $c_{1,1} = \infty$. This is equivalent to keeping constraint $b\bg\sbb{1}{1} -y_1 + x\sbb{1}{1}  = 0$ active while reaching the witness point of $\bg_{1,1} + \bg_{2,2}$. This operation is shown in Table \ref{table:checkAllCSFixgamma22}. The important observation here is that when we force $\bg\sbb{1}{1}$ to be active in Table \ref{table:checkAllCSFixgamma22}, there is no vector left in set $\G_1$ that we can select to move. From the second simplex tableau in Table \ref{table:checkAllCSFixgamma22}, we can see that the optimization for the vector $\bg_{1,1} + \bg_{2,2}$ has come to an end. As $\bg_{2,2}$ is not an active vector at this point, we can see that vector $\bg_{1,1} + \bg_{2,2}$ is dominated. 
+This observation leads us to the following lemma.
+
+\begin{lemma}
+	\label{lem:selectObjCSRI}
+	Assume that in Equation \ref{eq:simplexAfterCS}, $b\bg\sbb{m}{i_m} -y_j + x\sbb{m}{i_m}  = 0$ is an active constraint. For finding the vectors in $\I\left(\sB_m^{i_m};\G_1,\ldots,\G_{m-1},\G_{m+1},\ldots,\G_{M}\right)$, we can delete the column corresponding to $x\sbb{m}{i_m}$.
+\end{lemma}
+\begin{proof}
+	As $b\bg\sbb{m}{i_m} -y_m + x\sbb{m}{i_m}  = 0$ is an active constraint $x\sbb{m}{i_m} = 0$, the row pertaining to the variable $x\sbb{m}{i_m}$ correspond the third column block of the matrix $\mathbf{P}$ in Equation \ref{eq:simplexAfterCS}. If we omit the column corresponding to $x\sbb{m}{i_m}$, we force the equation $b\bg\sbb{m}{i_m} + y_m = 0$ to be satisfied in every simplex iteration.
+\end{proof}
+Then, similar to Lemma \ref{lem:selectObj}, this idea can be used to prune vectors as follows;
+\begin{lemma}
+	\label{lem:selectObjCS}
+	For any simplex iteration given in Equation \ref{eq:simplexAfterCS}, take any vector $\bm{\gamma}_{j,k} \notin \G_{A}$. Define the vector $\bg = \sum_{m \neq j} \bm{\gamma}_{m,i_m} + \bm{\gamma}_{j,k}$ where $\bm{\gamma}_{m,i_m} \in \G_{m,A}, \forall m\neq j$. Then $\bg$ is dominated, if the constraint row $b\bm{\gamma}_{j,k} - y_{j} + x_{j,k} = 0$ have all negative coefficients except for the coefficients of the non-basic slacks $x_{m,i_m}, \,\, \forall m\neq j$.
+\end{lemma}
+
+\begin{proof}
+	We know that $x_{j,k}$ belongs to one of the inactive vectors in Equation \ref{eq:simplexAfterCS}. Therefore for the objective function $\vec{c}\vec{x}$ if we take $c_{j,k}=1$ then $\vec{c_{N}} \neq 0$. Assume that the only nonzero entry of $\vec{c_{N}}$ corresponds to the slack variable of $b\bm{\gamma}_{j,k} - y_{j} + x_{j,k} = 0$. This constraint is represented as one of the rows in the second row block of $\vP$ in Equation \ref{eq:simplexAfterCS}. This row is in the form $\mathbf{r_{1}} = \begin{bmatrix}
+	\bm{0} & \mathbf{e_{j,k}}^{T} & -\tilde{\bm{\tau}}_{j,k} & x_{j,k}
+	\end{bmatrix}$ where $\mathbf{e_{j,k}}$ is a unit vector with the only nonzero entry corresponding to the coefficient of $x_{j,k}$ and the last entry of $\mathbf{r_{1}}$ corresponds to the value of the slack variable for this feasible solution. As $\bm{\gamma}_{j,k}$ is an inactive vector, $x_{j,k} >0$. The row vector $-\tilde{\bm{\tau}}_{j,k}$ represents the coefficients of the non-basic variables for this particular solution.
+	
+	Now take $\bg_{j}$. For finding a witness point for this vector, write the objective function min $\vec{c}\vec{x} = \sum_{m \neq j} c_{m,i_m}x_{m,i_m} + x_{j,k}$. Here we have taken $c_{j,k} = 1$. As we know that $\bg_{m,i_m} \in \G_A, \,\, \forall m \neq j$, the objective function is of the form $\mathbf{r_{2}}= \begin{bmatrix}
+	\bm{0} & \mathbf{e_{j,k}}^{T} & \vec{c_{A}} & 0
+	\end{bmatrix}$ where the only non-zero entries of  $\vec{c_{A}}$ are $c_{m,i_m}\,\, \forall m \neq j$. $\vec{c_{A}}$ is defined in Equation \ref{eq:simplexAfterCS}. 
+	
+	For finding the value of the objective function in this particular solution, it is necessary to subtract $\mathbf{r_{1}}$ from $\mathbf{r_{2}}$. The resulting row is in the form
+	$\begin{bmatrix}
+	\bm{0} & \bm{0} & \vec{c_{A}}+\tilde{\bm{\tau}}_{j,k} & 0
+	\end{bmatrix}$. It can be seen that the only nonzero entries correspond to the coefficients of the non-basic variables. From Lemma \ref{lem:selectObjCSRI}, to stay at $\sB_{m,i_m}$ means taking $c_{m,i_m} = \infty$ or equivalently discarding the column corresponding to the non-basic variable $x_{m,i_m}$ from the simplex tableau. Therefore staying at $\bigcap_{m \neq j} \sB_{m,i_m}$ means to discard the columns corresponding to non-zero entries of $\vec{c_{A}}$. For the zero entries of $\vec{c_{A}}$ if $\tilde{\bm{\tau}}_{j,k}$ has all non-negative coefficients, we can conclude that the optimization for min $\vec{c}\vec{x}$ ends at this point. In mathematical terms we have proven that, $\bigcap_{m \neq j} \sB_{m,i_m} \neq \emptyset$ but $\bigcap_{m \neq j} \sB_{m,i_m} \bigcap \sB_{j,k} = \emptyset$. Therefore $\bg$ cannot be a non-dominated vector.
+\end{proof}
+
+Lemma \ref{lem:selectObjCS} shows that for any selection of $\Gamma_{A}$, we start with a sign check of the block matrix $\mathbf{S_{N}}\mathbf{S_{A}}^{-1}$. Assume that a row of $\mathbf{S_{N}}\mathbf{S_{A}}^{-1}$ have dominantly negative coefficients and this row is related to the constraint $b\bm{\gamma}_{j,k} - y_{j} + x_{j,k} = 0$. This means that the cross-sum of vector $\bm{\gamma}_{j,k}$ with the vectors inside the current active set $\G_A$ would likely to be dominated. Therefore, for all inactive vectors $\bg_{j,k}$ we can see if $\bg = \sum_{m \neq j} \bm{\gamma}_{m,i_m} + \bm{\gamma}_{j,k}$ where $\bm{\gamma}_{m,i_m} \in \G_{m,A}, \forall m \neq j$ is dominated by just checking the corresponding row of $\mathbf{S_{N}}\mathbf{S_{A}}^{-1}$.
+
+\section{Cross-Sum Pruning with Multiple Objective Functions}
+\label{sec:CSPwMObj}
+
+\begin{algorithm}
+	\small
+	\singlespacing
+	\caption{Cross-Sum Pruning with Multiple Objective Functions} \label{alg:CSPwMObj}
+	%\begin{multicols}{2}
+	\begin{algorithmic}[1]
+		\Procedure{CSwM}{$\{\G_m\}_{m=1}^M$}
+		\State $\bar{\G} \gets \bar{\G}_{1:M}$, $F \gets Q_{1:M}$, $Q \gets \emptyset$
+		\State $N = |\bar{\G}|$, $\mathbf{H} =\begin{bmatrix}
+		\bm{\gamma}_{1} & \bm{\gamma}_{2} & \ldots & \bm{\gamma}_{N}
+		\end{bmatrix}$
+		\State $b_1(1) = 1, j \gets \argmax_{k \in F} b_1\gamma_{k}$, $i \gets \argmin_{k \in F} b_1\gamma_{k}(1)$
+		\State $F \gets F \setminus \{j\}$, $Q \gets \{j\}$	
+		\State $\vP \gets \text{LPINIT}{( \{\G_m\}_{m=1}^M)}$
+		\State $t \gets 0$
+		\While {$F \neq \emptyset$}
+		\State $\vP \gets \text{LPOBJSET}(\vP,i)$	
+		\While{$i \in F$}
+		\State $t \gets t+1$, $\G_{A} \gets \emptyset$
+		\State $(b_{t},y_{t},\mathbf{P}) \gets \text{LPITER1}{(\mathbf{P})}$
+		\ForAll{$x_{m,k} == 0$} 
+		\State $\G_{m,A} \gets \G_{m,A} \cup \{\bg_{m,k}\}$
+		\EndFor
+		\ForAll {$\bg_j \in \bigoplus_m \G_{m,A}$}
+		\If{$j \notin Q$}
+		\State $Q \gets Q \cup \{j\}$, $F \gets F \setminus \{j\}$
+		\EndIf
+		\EndFor
+		\ForAll{$x_{j,k} \neq 0$}
+		\ForAll {$\bg_l \in \bigoplus_{m \neq j} \G_{m,A} \oplus \{x_{j,k}\} $}
+		\State $(l_1,l_2,\ldots,l_M) \gets$ index of $\bg_l$
+		\State $\tau \gets \tilde{\bm{\tau}}_{j,k}$
+		\State Remove the coefficients of $x\sbb{m}{l_m}, \,\, \forall m \neq j$ from $\tau$
+		\If{$\tau\geq0$}
+		\State $F \gets F \setminus \{l\}$
+		\EndIf
+		\EndFor
+		\EndFor
+		\EndWhile
+		\State $\vec{x} = b_{t}\mathbf{H} - y_{t}$
+		\State $i \gets \argmin_{k \in F} \vec{x}(k)$			
+		\EndWhile
+		\State\Return $\bar{\Gamma}_Q$
+		\EndProcedure
+	\end{algorithmic}
+	%\end{multicols}
+\end{algorithm}	
+
+\begin{algorithm}
+	\small
+	\singlespacing
+	\caption*{Subroutines for the Cross-Sum Pruning with Multiple Objective Functions} \label{alg:CSPsub}
+	%\begin{multicols}{2}		
+	\begin{algorithmic}	
+		\Procedure{LPINIT}{$\{\G_m\}_{m=1}^M$}
+		\State write the initial simplex tableau $\mathbf{P}$
+		\Statex \ \ \ \ \ min $0 \ \ \text{subject to}$
+		\Statex \ \ \ \ \  $b\bg\sbb{m}{t_m} -y_m + x\sbb{m}{t_m}  = 0, \,  \quad \forall t_m \in Q_m, \,\, 1\leq m\leq M$
+		\Statex \ \ \ \ \  {$\sum_{l=1}^{D} b(l) = 1 $}
+		\Statex \ \ \ \ \ $b \geq 0, x\sbb{m}{t_m} \geq 0,y_m>0$
+		\State\Return$\mathbf{P}$
+		\EndProcedure	
+	\end{algorithmic}
+	
+	\begin{algorithmic}		
+		\Procedure{LPITER1}{$\mathbf{P}$}
+		\State do one primal simplex iteration to $\mathbf{P}$
+		\State\Return $(b_{t},y_{t},\mathbf{P})$
+		\EndProcedure
+	\end{algorithmic}
+	
+	\begin{algorithmic}
+		\Procedure{LPOBJSET}{$\vP,k$}
+		\State set the objective function to $\text{min} \, x_{k} = \sum_{m} x_{m,k_m}$
+		\State\Return $\vP$
+		\EndProcedure
+	\end{algorithmic}
+	%\end{multicols}
+\end{algorithm}	
+
+Algorithm \ref{alg:CSPwMObj} is the adaptation of the multiple objection function idea to the cross-sum operation. The subroutines of the algorithm are also provided as a different table. Recall that in the FastCone algorithm, the aim is to find a convex cone that a dirty vector is in and narrow it down by using the other vectors in the clean set. Here the aim is to detect the vectors with non-intersecting support regions as soon as possible. The main advantage of the algorithm is the initialization and maintenance of a single simplex tableau throughout this operation. The state-of-art solution to the problem is to solve many small-sized LPs to find the vectors in some region of the belief space as discussed in restricted region algorithm or pruning by region intersection which were discussed in Algorithm \ref{alg:restrictedregionmanysets} and \ref{alg:prunebyregionintersection}, respectively.  
+
+In the first step of Algorithm \ref{alg:CSPwMObj} it can be seen that all possible vectors from the cross-sum operation are formed $\bar{\G}_{1:M}$ and indexed by $F$. While the simplex tableau will only contain the vectors in the set $\{\G_m\}_{m=1}^M$, it is not necessary to form all vectors $\bar{\G}_{1:M}$. However, the indexing of possible vectors is necessary for the algorithm. $i$ represents the vector index in set $\bar{\G}_{1:M}$ and it is assumed that $x_{i} = \sum_{m} x_{m,i_m}$. 
+
+The LPINIT routine initializes the simplex tableau $\vP$ by using all of $b\bg\sbb{m}{i_m} -y_m + x\sbb{m}{i_m}  = 0$ type of constraints. LPITER1 is a primal simplex iteration. Contrary to FastCone, we do not need any dual simplex iterations while all vector constraints are written to the simplex tableau at the beginning of the algorithm by LPINIT. After every LP iteration, we check the simplex tableau $\vP$. For the non-basic variables of the simplex tableau we can find for which vectors $\bg_{m,{k_m}}$, $x_{m,{k_m}} = 0$ is satisfied. Clearly this means $\bg_{m,{k_m}} \in \G_{m,A}$. Then any vector in the set $\bigoplus_m \G_{m,A}$ is a clean vector and its index should be discarded from the dirty set $F$ and added to $Q$. 
+
+Then we start checking each row of the block matrix $\mathbf{S_{N}}\mathbf{S_{A}}^{-1}$ as discussed in Lemma \ref{lem:selectObjCS}. In the pseudocode, we have explained the procedure for every possible neighbor of the active vectors, yet it not necessary to perform check as such. Recall that for all inactive vectors $\bg_{j,k}$, our aim is to find the dirty vectors containing $\bg_{j,k}$ and eligible for pruning. For this we are allowed to delete some entries of $\tilde{\bm{\tau}}_{j,k}$, but the remaining entries should all be non-negative. Therefore it is enough to find the negative entries of $\tilde{\bm{\tau}}_{j,k}$. Each entry corresponds to a vector $\bg_{m,{k_m}}$. Any vector $\bg_{k} = \sum_{m} \bg_{m,k_m}$ which contains all of these fixed vectors can be eliminated.
+
+The subroutine LPOBJSET sets the objective function to min $x_i = \sum_{m} x_{m,k_m}$.  While the main elimination procedure is realized by checking the signs of the block matrix $\mathbf{S_{N}}\mathbf{S_{A}}^{-1}$ at every step as discussed in Lemma \ref{lem:selectObjCS}, the selection of the slack of a particular vector $\bg_i$ guarantees that we can give a decision about this vector at the end of simplex iterations. This is necessary for the completeness of the algorithm.
+
+\section{Simulations}
+\label{sec:SimulationsCS}
+
+In this section, we will present the result of the experiments with artificial and benchmark problems. From the existing algorithms, we have selected two of them for comparison: Intersection Based Incremental Pruning (IBIP) and Region Based Incremental Pruning (RBIP). Since Feng et. al. \cite{feng2004region} have shown that the selected algorithms have a superior performance to the Generalized Incremental Pruning (GIP), we have omitted GIP from our comparison. Similarly, the Witness algorithm adds the neighbors of a vector in each step to the dirty set, which, in the worst case, would cause a computational complexity of writing every dirty vector that comes out of the cross-sum operation. Therefore for the Witness algorithm, the number of vectors inside the simplex tableau can increase exponentially compared to IBIP and RBIP, therefore it is also discarded from the comparison. 
+
+The performance of these two algorithms have been compared to Cross-Sum with Multiple Objective Functions (SCwM). The results are provided in the tables and figures below. All of the pruning algorithms and the exact value iteration algorithm are implemented in MATLAB environment. The tests are performed with a standard desktop computer (Intel Core i7-3770 3.4GHz 8GB RAM).
+
+\subsection{Pruning Performance of Randomly Generated Sets}
+\label{sec:randomlyGeneratedCS}
+To demonstrate the scalability of the proposed algorithms, we have first tested them with artificial problems, as it gives the user the flexibility to design the problem parameters as needed. We first constructed a set of random vector sets $\{\Gamma_{1},\ldots,\Gamma_{M}\}$. Random vectors in $\Gamma_{i}$ are created by selecting $D$ random numbers uniformly distributed between $(0,200)$. Then, additional random vectors are generated and added to the set provided that they are not pointwise dominated. This process is repeated until the number of vectors in $\Gamma_{i}$ reaches $n$. A test problem is thus specified by the triple $(M,D,n)$.
+
+Notice that for any of the incremental pruning based algorithms we do not need to compute the set $\bar{\G}_{1:M}$ from the beginning of the algorithm. We only would need to take the Cartesian product of the vector indices in each set $\Gamma_{i}$, where each resultant n-tuple represents a vector in set $\bar{\G}$. Here, $M = |\Theta|$ is a substitute for the cardinality of the observation set. Increasing $M$ means an exponential increase in the number of vectors, $n^{M}$. 
+
+Figure \ref{fig:artificialCS} shows the experimental results for $30$ trials for $D=5,10,15$. For comparison with \ref{fig:artificial} of the FastCone algorithm, we have kept the experimental parameters same. At each graph, the horizontal axis shows the initial number of dirty vectors, $|F_{0}| = N = 125,625,3125$ and the vertical axis demonstrates the time spent by the pruning algorithms. Both axes are given in logarithmic scale. The graphs show that CSwM algorithm has a time advantage in the order of magnitude compared both to IBIP and RBIP. This is due to writing only one LP and checking for multiple objective functions at every simplex iteration. 
+
+As expected, RBIP has a better performance compared to IBIP. As the Lark's algorithm, RBIP only writes a number of vectors to the LP, therefore this results in a better performance. It can also be observed from the graphs that the performance of IBIP and RBIP become similar as the $D$ increases. This is due to the fact that the partitioning of the belief state becomes finer and both algorithms need to calculate a number of simplex iterations for each vector considered. The advantage of using CSwM can be seen in this situation clearly while only one simplex tableau is used for all iterations. 
+
+\begin{figure}
+	\centering	
+	\includegraphics[width=0.6\linewidth]{figures/D5k345n5CS.eps} \\ 
+	\includegraphics[width=0.6\linewidth]{figures/D10k345n5CS.eps}\\
+	\includegraphics[width=0.6\linewidth]{figures/D15k345n5CS.eps}%
+	\caption[Mean time spent by different pruning algorithms.]{Mean time spent by different pruning algorithms (CSwM,IBIP,RBIP) for artificial problems in $30$ trials. An artificial problem is defined by the triple $(M,D,n)$. Three cases where $D=5,10,15$ are examined in different graphs. Horizontal axis shows the initial number of dirty vectors $N = n^{M}$ and the vertical axis demonstrates the time spent by the pruning algorithms. Each graph shows three different results for $n=5$ and $M=3,4,5$. $|Q|$ shows the average number of clean vectors for $N = 5^5$ after the pruning algorithms are terminated.}
+	\label{fig:artificialCS}
+\end{figure}
+
+\subsection{Pruning Performance of Benchmark Problems}
+\label{sec:benchmarkProblemsCS}
+
+We then tested different pruning algorithms on a set of benchmark problems from \cite{cassandra1999tony}. The proposed algorithms are only used for comparing the performance of different cross-sum pruning algorithms for the given problem. The results can be seen in Table \ref{table:benchmarkCS}. The table provides the specified time horizon for each problem, $h$, and the time spent in cross-sum operation in the last step in milliseconds. At $h=0$, it is assumed that there are no accumulated rewards for any of the states. Different time horizons are chosen regarding the complexity of the specific benchmark problem. As we are asked for the value function for a finite horizon, the discount factor is taken as 1 in any of the cases. 
+
+\begin{table}[h]
+	\centering
+	\caption{Tests with benchmark problems in milliseconds}
+	\label{table:benchmarkCS}
+	\begin{tabular}{|p{1.4cm}|c|c|p{1.3cm}|} \hline
+		& Problem & h &  time \\ \hline
+		IBIP \newline RBIP  \newline \textbf{CSwM} &
+		4x3.95 & 7 
+		& 6.45 \newline 4.09 \newline  \textbf{0.218} \\ 	
+		\hline
+		IBIP \newline RBIP  \newline \textbf{CSwM} &
+		shuttle.95 & 6
+		& 11.2 \newline 5.31 \newline  \textbf{0.134} \\ \hline
+	\end{tabular}
+	\begin{tabular}{|c|c|p{1.1cm}|} \hline
+		Problem & h & time \\ \hline
+		hanks.95 & 9 
+		&  8.01 \newline 1.48 \newline  \textbf{0.87} \\ 
+		\hline
+		4x4.95 & 7 
+		& 0.870 \newline 0.207 \newline  \textbf{0.021} \\ \hline
+	\end{tabular}
+\end{table}
+
+For the pivoting operation, Harris ratio test is applied \cite{harris1973pivot}. In the ratio test, the selection of the $\epsilon_{piv} = 10^{-8}$ value is critical especially for almost-degenerate cases where the support region of some of the vectors becomes very small. Simplex iterations also require a sign check operation to determine the pivoting column. To alleviate the roundoff error accumulation, every value smaller that $\epsilon_{0} = 10^{-5}$ is assumed to be zero. 
+
+\section{Conclusion}
+\label{sec:ConclusionCS}
+
+In any step of the exact value iteration algorithm, a set of vectors are received from the previous time step. These input vectors are first multiplied by different projection matrices, $\mathbf{P}(a)\mathbf{D}(a,o)$, resulting in multiple sets of different vectors. This operation is followed by the cross-sum addition of these sets of vectors. It is possible to represent the resultant vectors with an n-tuple, which shows the indices of the addend vectors from the vector sets entering the cross-sum operation. There is an exponential increase in the number of vectors due to the cross-sum operation and many of these vectors can be pruned. 
+
+There is a field of research that exploits the properties of the dynamic programming update steps to decrease the complexity of the LPs to be solved, many of which attack the special structure of the cross-sum operation \cite{Littman1995d,zhang1996planning,cassandra1997incremental,cassandra1998exact,feng2004region}. The properties of the cross-sum operation has been analyzed in both the vector space \cite{feng2004region} and belief set representation \cite{Zhang2009} of the value function. It was stated by both of these studies that for the resulting vector to be non-dominated, the vectors entering the n-tuple should have intersecting support sets. This study extends the algebraic framework for the vector pruning operation given in Chapter \ref{chapter:FrameworkForPruning} to exploit this particular property of the cross-sum operation. The vectors with non-intersecting belief states are identified by a simple sign-check performed over the simplex tableau, and instead of writing a special LP for a selected n-tuple, the algorithm eliminates any vector when it comes across to it during this sign check.
+
+This theoretical framework has been used for a novel algorithm called Cross-Sum Pruning with Multiple Objective Functions. In this algorithm, the aim is to find the vectors that have non-intersecting support sets with the current active vectors in each simplex iteration. Due to the properties of the cross-sum operation, vector elimination is performed without explicitly writing all of the dirty vectors to the simplex tableau. The algorithm performance has shown to be better than the state-of-the-art algorithm by at least an order of magnitude. 
+
+
+\vspace*{-0.05in}
+
+\begin{figure}
+{\small
+{\bf
+\begin{verbatim}
+     Procedure INFORMED-BACKTRACK (VARS-LEFT VARS-DONE)
+      If all variables are consistent, then solution found, STOP.
+      Let VAR = a variable in VARS-LEFT that is in conflict.
+      Remove VAR from VARS-LEFT.
+      Push VAR onto VARS-DONE.
+      Let VALUES = list of possible values for VAR in ascending order according 
+                   to number of conflicts with variables in VARS-LEFT.
+      For each VALUE in VALUES, until solution found:
+        If VALUE does not conflict with any variable that is in VARS-DONE, 
+        then Assign VALUE to VAR.
+             Call INFORMED-BACKTRACK(VARS-LEFT VARS-DONE)
+        end if
+      end for
+     end procedure
+    
+    Begin program
+     Let VARS-LEFT = list of all variables, each assigned an initial value.
+     Let VARS-DONE = nil
+     Call INFORMED-BACKTRACK(VARS-LEFT VARS-DONE)
+    End program
+    \end{verbatim}
+}
+}
+\caption{Informed Backtracking Using the Min-Conflicts Heuristic}
+\label{iback}
+\end{figure}
+
+
+
+
+
+\section{Experimental Results}
+
+\label{results}
+
+ [section ommitted]
+
+\section{A Theoretical Model}
+\label{analysis}
+
+ [section ommitted]
+
+\section{Discussion}
+
+The computational complexity of the exact value iteration algorithm is mainly due to the cross-sum operation defined over a set of vectors shown in Equation \ref{eq:crosssum}. The number of vectors created at the cross-sum step are $|\bar{\G}_{t}^{a}| =  \prod_{o \in \sO}|\Gamma_{t}^{a,o}| \approx |\Gamma_{t+1}|^{|\Theta|}$. However, the creation of the set $\bar{\G}_t$ is not necessarily as costly as discussed in Section \ref{sec:complexityBound}. There are many algorithms that use different properties of the cross-sum operation which is a summation over different PWLC functions. In this chapter, we will first introduce these algorithms and then use the framework proposed in Chapter \ref{chapter:FrameworkForPruning} to offer a novel algorithm.
+
+\acks{The authors wish to thank Faruk Polat and Erkin \c{C}ilden for their assistance and advice.}
+
+\appendix
+
+\section*{Appendix A. Probability Distributions for N-Queens}
+
+
+[section omitted]
+
+
+
+\vskip 0.2in
+\bibliography{thesis}
+\bibliographystyle{theapa}
+
+\end{document}
+
+
+
+
+
+
